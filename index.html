@@ -486,7 +486,7 @@ function viewToday(){
  let workoutRow;
  if(d.workout){
   const w=d.workout;
-  workoutRow=`<div class="item"><div class="ic">${ICON[w.focus]}</div><div class="tx"><b>Séance de ${LABEL[w.focus].toLowerCase()} terminée</b><small>${w.home?'💪 Avec poids · ':''}${MODE[w.mode].i} ${MODE[w.mode].l} · moyenne ${avg(w.reps)} reps</small></div><button class="chk on" disabled>✓</button></div>`;
+  workoutRow=`<div class="item"><div class="ic">${ICON[w.focus]}</div><div class="tx"><b>Séance de ${LABEL[w.focus].toLowerCase()} terminée</b><small>${w.home?'💪 Avec poids · ':''}${MODE[w.mode].i} ${MODE[w.mode].l} · moyenne ${avg(w.reps)} reps</small></div><button class="chk on" data-a="redo">✓</button></div><small class="sub" style="display:block;margin:2px 0 0 46px">Touche ✓ pour refaire la séance.</small>`;
  }else{
   workoutRow=`<div class="item"><div class="ic">${ICON[f]}</div><div class="tx"><b>Jour de ${LABEL[f].toLowerCase()} · ~${est} min</b><small>10 exercices + 1 min de gainage</small></div></div>
    <div class="chips" style="margin:4px 0 14px 46px">${FOCUS.map(x=>`<button class="chip ${x===f?'on':''}" data-a="focus" data-k="${x}">${LABEL[x]}</button>`).join('')}</div>
@@ -521,6 +521,7 @@ function viewToday(){
  <div class="card"><b style="display:block;margin-bottom:8px">Ma morning routine du jour</b>
   <div class="chips" style="margin-bottom:12px">${STEPS.map(x=>`<span class="chip ${x[1](d)?'on':''}">${x[1](d)?'✓ ':''}${x[0]}</span>`).join('')}</div>
   <button class="btn" data-a="saveday">${d.saved?'Mettre à jour mon enregistrement':'Enregistrer ma morning routine'}</button>
+  <button class="btn ghost" style="margin-top:8px" data-a="resetday">Recommencer la journée</button>
   ${d.saved?`<small class="sub" style="display:block;margin-top:8px;text-align:center;color:var(--ok)">✓ Enregistrée à ${new Date(d.saved.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</small>`:''}</div>`;
 }
 
@@ -550,7 +551,7 @@ function viewStats(){
  const EM=['❤️','💧','🏋️','🧊','🍳','💊','🥤'];
  const jr=[];
  for(let i=0;i<14;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dkey(d),x=S.days[k];if(!x||!STEPS.some(st=>st[1](x)))continue;
-  jr.push(`<div class="hist"><div><b>${d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</b><br><span>${STEPS.map((st,j)=>st[1](x)?EM[j]:'<s style="opacity:.35">'+EM[j]+'</s>').join(' ')}</span></div><div style="text-align:right">${x.saved?'<span style="color:var(--ok)">✓ enregistrée</span>':'<span>non enregistrée</span>'}<br><span>${doneCount(x)}/5</span></div></div>`)}
+  jr.push(`<div class="hist" data-a="dayedit" data-k="${k}" style="cursor:pointer"><div><b>${d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</b><br><span>${STEPS.map((st,j)=>st[1](x)?EM[j]:'<s style="opacity:.35">'+EM[j]+'</s>').join(' ')}</span></div><div style="text-align:right">${x.saved?'<span style="color:var(--ok)">✓ enregistrée</span>':'<span>non enregistrée</span>'}<br><span>${doneCount(x)}/5 ›</span></div></div>`)}
  const journal=jr.join('')||"<small class=\"sub\">Rien pour le moment.</small>";
  const hrv=Object.keys(S.days).sort().filter(k=>hasHrv(S.days[k])).slice(-14).map(k=>S.days[k].hrv);
  const total=Object.values(S.days).filter(isComplete).length;
@@ -562,10 +563,11 @@ function viewStats(){
   <div class="axis"><span>${lbl(dates[0])}</span><span>aujourd'hui</span></div></div>
  <h2>Points d'attention</h2>
  <div class="card">${yWarn?'<div class="warn"><span>Routine d\'hier</span><b>non enregistrée</b></div>':''}${alerts.length||yWarn?alerts.map(r=>`<div class="warn"><span>${r.name}</span><b>${r.miss>=2?`manqué depuis ${r.miss} jours`:`${r.pct}% seulement`}</b></div>`).join(''):'<small class="sub">Aucun trou repéré sur cette période.</small>'}</div>
- <h2>Journal</h2><div class="card">${journal}</div>
+ <h2>Journal</h2><div class="card">${journal}</div><small class="sub" style="display:block;margin:-2px 4px 0">Touche un jour pour le corriger ou le supprimer.</small>
  <h2>VFC</h2><div class="card">${spark(hrv)}${hrv.length?`<small class="sub">Dernière valeur : ${hrv[hrv.length-1]} ms · moyenne ${Math.round(hrv.reduce((a,b)=>a+b,0)/hrv.length)} ms</small>`:''}</div>
  <h2>Dernières séances</h2><div class="card">${S.workouts.slice(0,10).map(w=>`<div class="hist"><div><b>${ICON[w.focus]} ${LABEL[w.focus]}</b><br><span>${new Date(w.date).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} · ${MODE[w.mode].l}</span></div><div>${avg(w.reps)} reps<br><span>en moyenne</span></div></div>`).join('')||'<small class="sub">Aucune séance pour le moment.</small>'}</div>
- <h2>Données</h2><button class="btn ghost" data-a="export">Copier mes données (sauvegarde)</button>`;
+ <h2>Données</h2><button class="btn ghost" data-a="export">Copier mes données (sauvegarde)</button>
+ <button class="btn ghost" style="margin-top:8px" data-a="wipe">Effacer toutes mes données</button>`;
 }
 
 function viewProgram(){
@@ -664,6 +666,7 @@ function finish(){
 }
 function saveSession(){
  const f=sess.focus,reps=sess.final;let up=0,lvl=0;
+ const undo={progress:JSON.parse(JSON.stringify(S.progress[f])),last:S.last,cnt:(S.cnt&&S.cnt[f])||0};
  S.progress[f].forEach((p,i)=>{
   const st=sess.steps.find(s=>s.slot===i);
   if(st&&st.home){
@@ -676,7 +679,7 @@ function saveSession(){
  });
  const k=dkey();
  S.workouts.unshift({date:k,focus:f,mode:sess.mode,home:sess.home,reps});
- day(k).workout={focus:f,mode:sess.mode,home:sess.home,reps};
+ day(k).workout={focus:f,mode:sess.mode,home:sess.home,reps,undo};
  S.last=FOCUS.indexOf(f);S.cnt[f]=(S.cnt[f]||0)+1;save();beep(988,.4);
  const msg=`${up} exercice${up>1?'s':''} montent d'une rep`+(lvl?`, ${lvl} passe${lvl>1?'nt':''} à la variante suivante`:'')+`. Les autres gardent leur objectif.`;
  $('#sess').innerHTML=`<div class="sb"><div class="cat">Séance validée ✓</div><h3>${ICON[f]} C'est noté</h3><div class="target">Moyenne <b>${avg(reps)}</b> reps</div><div class="msg">${msg}</div><p class="cue">Pense à enregistrer ta routine en bas de l'écran Aujourd'hui.</p></div><div class="sf"><button class="btn big" data-a="close">Retour</button></div>`;
@@ -730,6 +733,45 @@ function initWeather(){
  askGeo(ok=>{if(ok)loadWeather();else if(S.loc)loadWeather();else updateWx()});
 }
 
+/* ---------- Corrections et suppressions ---------- */
+function closeCf(){const d=document.querySelector('#cfd');if(d)d.remove()}
+function closeDay(){const d=document.querySelector('#ded');if(d)d.remove()}
+function askConfirm(title,text,act,k){
+ closeCf();
+ document.body.insertAdjacentHTML('beforeend',`<div class="dlg fx" id="cfd" data-do="${act}" data-k="${k||''}"><div><b style="font-size:18px">${title}</b><p class="sub" style="margin:8px 0 16px">${text}</p><div class="row"><button class="btn ghost" data-a="cfno">Annuler</button><button class="btn" data-a="cfyes">Confirmer</button></div></div></div>`);
+}
+function undoWorkout(k){
+ const d=S.days[k];if(!d||!d.workout)return;
+ const w=d.workout,i=S.workouts.findIndex(x=>x.date===k&&x.focus===w.focus);
+ // on ne remet la progression d'avant que si c'est la dernière séance enregistrée
+ if(w.undo&&i===0){S.progress[w.focus]=w.undo.progress;S.last=w.undo.last;S.cnt[w.focus]=w.undo.cnt}
+ if(i>=0)S.workouts.splice(i,1);
+ delete d.workout;
+}
+function resetDay(k){undoWorkout(k);delete S.days[k]}
+function doConfirm(){
+ const d=document.querySelector('#cfd');if(!d)return;
+ const act=d.dataset.do,k=d.dataset.k;closeCf();
+ if(act==='undoW')undoWorkout(k);
+ else if(act==='resetDay')resetDay(k);
+ else if(act==='delDay'){resetDay(k);closeDay()}
+ else if(act==='wipe'){const loc=S.loc,wx=S.wx;S=defaults();S.loc=loc;S.wx=wx;closeDay()}
+ save();render();
+ if(act==='undoW'&&document.querySelector('#ded'))openDay(k);
+}
+function openDay(k){
+ const d=S.days[k]||{},dt=new Date(k+'T12:00:00');
+ const chip=(f,l)=>`<button class="chip ${d[f]?'on':''}" data-a="detog" data-f="${f}" data-k="${k}">${d[f]?'✓ ':''}${l}</button>`;
+ closeDay();
+ document.body.insertAdjacentHTML('beforeend',`<div class="dlg fx" id="ded"><div style="text-align:left"><b style="font-size:18px">${dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</b>
+ <small class="sub" style="display:block;margin:4px 0 12px">Corrige ou supprime cette journée.</small>
+ <div class="chips">${chip('water','Eau')}${chip('shower','Douche froide')}${chip('breakfast','Petit-déj')}${chip('supps','Compléments')}${chip('protein','Protéines')}</div>
+ <small class="sub" style="display:block;margin:12px 0 6px">VFC (ms)</small><input type="number" inputmode="decimal" id="dehrv" data-k="${k}" value="${hasHrv(d)?d.hrv:''}">
+ ${d.workout?`<button class="btn ghost" style="margin-top:12px" data-a="dedelw" data-k="${k}">Retirer la séance (${LABEL[d.workout.focus]})</button>`:''}
+ <button class="btn ghost" style="margin-top:8px" data-a="dedelday" data-k="${k}">Supprimer toute la journée</button>
+ <button class="btn" style="margin-top:8px" data-a="declose">Fermer</button></div></div>`);
+}
+
 /* ---------- Événements ---------- */
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
@@ -737,7 +779,7 @@ document.addEventListener('click',e=>{
  if(a==='tab'){tab=k;render();window.scrollTo(0,0)}
  else if(a==='tog'){
   const d=day();
-  if(k==='water'&&!hasHrv(d))return;
+  if(k==='water'&&!d.water&&!hasHrv(d))return;
   d[k]=!d[k];save();render();
  }
  else if(a==='energy'){const d=day();d.energy=d.energy===+k?null:+k;save();render()}
@@ -752,6 +794,16 @@ document.addEventListener('click',e=>{
  else if(a==='home'){day().home=k==='1';save();render()}
  else if(a==='load'){day().load=k==='1';save();render()}
  else if(a==='savesess')saveSession();
+ else if(a==='redo')askConfirm('Refaire la séance ?','La séance du jour est supprimée et ta progression revient comme avant.','undoW',dkey())
+ else if(a==='resetday')askConfirm('Recommencer la journée ?','Tout ce que tu as coché ou saisi aujourd\'hui est effacé.','resetDay',dkey())
+ else if(a==='wipe')askConfirm('Tout effacer ?','Tout ton historique et ta progression sont supprimés. Impossible à annuler.','wipe')
+ else if(a==='cfno')closeCf()
+ else if(a==='cfyes')doConfirm()
+ else if(a==='dayedit')openDay(k)
+ else if(a==='declose'){closeDay();render()}
+ else if(a==='detog'){const x=day(k);x[b.dataset.f]=!x[b.dataset.f];save();render();openDay(k)}
+ else if(a==='dedelw')askConfirm('Retirer la séance ?','La séance de ce jour est supprimée et la progression revient comme avant, si c\'est la dernière séance.','undoW',k)
+ else if(a==='dedelday')askConfirm('Supprimer cette journée ?','Toutes les données de ce jour sont effacées.','delDay',k)
  else if(a==='saveday'){const d=day();d.saved={at:Date.now()};save();beep(988,.25);render()}
  else if(a==='back2'){sess.i=sess.steps.length-1;enterStep()}
  else if(a==='discard'){sess=null;$('#sess').classList.remove('on');$('#sess').innerHTML='';render()}
@@ -776,6 +828,7 @@ document.addEventListener('click',e=>{
  else if(a==='export'){navigator.clipboard&&navigator.clipboard.writeText(JSON.stringify(S)).then(()=>{b.textContent='Copié ✓'})}
 });
 document.addEventListener('change',e=>{
+ if(e.target.id==='dehrv'){const v=parseFloat(e.target.value),k=e.target.dataset.k;day(k).hrv=isNaN(v)?null:v;save();render();return}
  if(e.target.id==='hrv'){const v=parseFloat(e.target.value);day().hrv=isNaN(v)?null:v;save();render()}
 });
 
