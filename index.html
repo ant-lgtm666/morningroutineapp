@@ -40,6 +40,7 @@ a{color:var(--cold)}
 .btn.ghost{background:var(--raised);color:var(--text)}
 .btn.big{padding:18px;font-size:19px}
 .row{display:flex;gap:10px}
+textarea{background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:13px/1.4 ui-monospace,Menlo,monospace;width:100%;height:84px;box-sizing:border-box;margin:8px 0}
 input[type=number],input[type=text],select{background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:17px;width:100%}
 .tabs{z-index:5;position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--tabbg);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 0 calc(env(safe-area-inset-bottom) + 6px)}
 .tabs button{background:none;border:0;color:var(--mute);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 18px}
@@ -101,6 +102,11 @@ input[type=number],input[type=text],select{background:var(--raised);color:var(--
 .wx{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:7px 12px;color:var(--text);display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;min-width:92px}
 .wx .r1{font-size:20px;font-weight:700;display:flex;gap:6px;align-items:center}
 .wx small{color:var(--mute);font-size:12px;white-space:nowrap}
+.who{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;overflow:auto}
+.who h1{margin-bottom:6px;text-align:center}
+.pc{width:100%;max-width:380px;display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;color:var(--text);text-align:left;font:inherit}
+.pc b{display:block;font-size:19px}.pc small{color:var(--mute)}
+.av{width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--on);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;flex:none}
 .msg{background:var(--raised);border-radius:14px;padding:14px;max-width:440px}
 
 .app{position:relative;z-index:1}
@@ -442,8 +448,30 @@ window.gallery=function(){
 const KEY='morning-v4';
 const slots=()=>Array.from({length:10},()=>({v:0,r:12}));
 const defaults=()=>({cnt:{pompes:0,abdos:0,jambes:0},progress:{pompes:slots(),abdos:slots(),jambes:slots()},last:-1,days:{},workouts:[]});
-let S;try{S=Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=defaults()}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let S=defaults();
+// Profils : aucun mot de passe, juste un choix. Chaque profil a ses propres données.
+const PROFILES=[{id:'antonin',name:'Antonin'},{id:'invite',name:'Invité'}];
+const PKEY='morning-last-profile';
+const dataKey=id=>KEY+':'+id;
+let PID=null;
+const pname=()=>((PROFILES.find(p=>p.id===PID))||{}).name||'';
+const save=()=>{if(!PID)return;try{localStorage.setItem(dataKey(PID),JSON.stringify(S))}catch(e){}};
+function readProfile(id){try{return JSON.parse(localStorage.getItem(dataKey(id))||'null')}catch(e){return null}}
+// les données d'avant les profils sont rattachées à Antonin (l'ancienne copie reste en sauvegarde)
+function migrate(){try{const old=localStorage.getItem(KEY);if(old&&!localStorage.getItem(dataKey('antonin')))localStorage.setItem(dataKey('antonin'),old)}catch(e){}}
+function loadProfile(id){PID=id;S=Object.assign(defaults(),readProfile(id)||{});try{localStorage.setItem(PKEY,id)}catch(e){}}
+function showWho(){
+ let last=null;try{last=localStorage.getItem(PKEY)}catch(e){}
+ const card=p=>{const d=readProfile(p.id),n=d&&d.workouts?d.workouts.length:0;
+  return `<button class="pc" data-a="who" data-k="${p.id}"><span class="av">${p.name[0]}</span><span><b>${p.name}</b><small>${n?n+' séance'+(n>1?'s':'')+' enregistrée'+(n>1?'s':''):'Aucune donnée pour le moment'}${last===p.id?' · dernier profil':''}</small></span></button>`};
+ let w=document.querySelector('#who');if(!w){w=document.createElement('div');w.id='who';w.className='who';document.body.appendChild(w)}
+ w.innerHTML=`<h1>Qui es-tu ?</h1>${PROFILES.map(card).join('')}<small class="sub" style="max-width:340px;text-align:center">Chaque profil garde sa propre routine et son propre historique.</small>`;
+}
+function enterProfile(id){
+ loadProfile(id);
+ const w=document.querySelector('#who');if(w)w.remove();
+ tab='today';render();window.scrollTo(0,0);initWeather();ghAuto();
+}
 const z=n=>String(n).padStart(2,'0');
 const dkey=(d=new Date())=>d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());
 const day=(k=dkey())=>S.days[k]||(S.days[k]={});
@@ -451,7 +479,7 @@ const $=s=>document.querySelector(s);
 const fmt=s=>Math.floor(s/60)+':'+z(s%60);
 let tab='today',rng=14;
 const mq=window.matchMedia('(orientation:landscape)');
-const onRot=()=>{document.documentElement.classList.toggle('land',mq.matches);if(!sess)render()};
+const onRot=()=>{document.documentElement.classList.toggle('land',mq.matches);if(!sess&&PID)render()};
 mq.addEventListener?mq.addEventListener('change',onRot):mq.addListener(onRot);
 document.documentElement.classList.toggle('land',mq.matches);
 
@@ -501,11 +529,12 @@ function viewToday(){
    ${d.mode&&d.home!=null?`<button class="btn" style="margin-top:12px" data-a="start">Démarrer la séance</button>`:`<small class="sub" style="display:block;margin-top:10px">Réponds aux deux questions pour démarrer.</small>`}`;
  }
  return `
- <div class="hd1"><div><h1>Bonjour ☀️</h1><p class="sub">${dateStr}</p></div><div class="rt"><button class="wx" data-a="wx">${wxHTML()}</button></div></div>
+ <div class="hd1"><div><h1>Bonjour ${pname()} ☀️</h1><p class="sub">${dateStr}</p></div><div class="rt"><button class="wx" data-a="wx">${wxHTML()}</button><button class="chip" data-a="switch">👤 ${pname()} · changer</button></div></div>
  <div class="card"><div style="display:flex;justify-content:space-between"><b>Routine du matin</b><span style="color:var(--mute)">${n}/5</span></div><div class="bar"><i style="width:${n*20}%"></i></div>
   ${n===5?'<small style="color:var(--ok)">Routine complète. Bien joué.</small>':''}</div>
  <h2>1 · VFC</h2>
  <div class="card"><div class="item"><div class="ic">❤️</div><div class="tx" style="flex:1"><b>VFC au réveil (ms)</b></div><div style="width:110px"><input type="number" inputmode="decimal" id="hrv" placeholder="ex. 62" value="${hasHrv(d)?d.hrv:''}"></div></div>
+  ${ghRow(d)}
   <small class="sub" style="display:block;margin-top:8px">Énergie au réveil</small>
   <div class="chips">${[1,2,3,4,5].map(i=>`<button class="chip ${d.energy===i?'on':''}" data-a="energy" data-k="${i}">${i}</button>`).join('')}</div></div>
  <h2>2 · Hydratation</h2>
@@ -772,6 +801,85 @@ function openDay(k){
  <button class="btn" style="margin-top:8px" data-a="declose">Fermer</button></div></div>`);
 }
 
+/* ---------- Google Health (VFC importée de la montre, profil Antonin) ---------- */
+const GH_URL='https://morninh-health.perrin-antonin.workers.dev';
+const ghOn=()=>PID==='antonin';
+const ghConnected=()=>!!(S.gh&&S.gh.rt);
+function ghRow(d){
+ if(!ghOn())return '';
+ const c=ghConnected(),lab=!c?'🔗 Connecter Google Health':(S.gh.expired?'⚠️ Reconnecter Google Health':'🔗 Google Health');
+ const imp=d&&d.hrvSrc==='google'&&hasHrv(d)?'<small style="color:var(--ok)">✓ importée</small>':'';
+ return `<div class="row" style="align-items:center;margin-top:10px;gap:10px"><button class="chip" data-a="ghopen">${lab}</button>${imp}</div>`;
+}
+function closeGh(){const d=document.querySelector('#ghd');if(d)d.remove()}
+const ghMsg=(t,html)=>{const m=document.querySelector('#ghmsg');if(m){if(html)m.innerHTML=t;else m.textContent=t}};
+function openGh(msg){
+ closeGh();
+ const c=ghConnected();
+ document.body.insertAdjacentHTML('beforeend',`<div class="dlg fx" id="ghd"><div style="text-align:left"><b style="font-size:18px">Google Health</b>
+ ${c?`<p class="sub" style="margin:6px 0 12px">${S.gh.expired?'⚠️ La connexion a expiré. Reconnecte-toi ci-dessous.':'✓ Connecté. Ta VFC de la nuit s\'importe à l\'ouverture de l\'appli.'}</p><button class="btn" data-a="ghimport">Importer ma VFC maintenant</button>`
+  :`<p class="sub" style="margin:6px 0 4px">Importe automatiquement ta VFC depuis ta montre.</p>`}
+ <b style="display:block;margin-top:14px">${c?'Se reconnecter':'Connexion'}</b>
+ <ol class="sub" style="padding-left:18px;margin:6px 0 10px"><li>Ouvre la connexion Google et accepte.</li><li>Copie le code affiché.</li><li>Reviens ici et colle-le.</li></ol>
+ <a class="btn ghost" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${GH_URL}/login" target="_blank" rel="noopener">1 · Ouvrir la connexion Google</a>
+ <textarea id="ghcode" placeholder="2 · Colle le code ici" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+ <button class="btn" data-a="ghsave">3 · Valider le code</button>
+ <p class="sub" id="ghmsg" style="margin:10px 0 0">${msg||''}</p>
+ <div class="chips" style="margin-top:10px">${c?'<button class="chip" data-a="ghoff">Déconnecter</button>':''}<button class="chip" data-a="ghclose">Fermer</button></div></div></div>`);
+}
+// repère toutes les VFC du résultat Google, avec leur date si elle est présente
+function ghParse(data){
+ const out=[];
+ const dateIn=o=>{for(const k in o){const v=o[k];if(v&&typeof v==='object'&&v.year&&v.month&&v.day)return v}return null};
+ (function walk(o,ctx){
+  if(!o||typeof o!=='object')return;
+  const dt=dateIn(o)||ctx;
+  const raw=o.averageHeartRateVariabilityMilliseconds,v=typeof raw==='number'?raw:parseFloat(raw);
+  if(raw!=null&&!isNaN(v))out.push({v,k:dt?dt.year+'-'+z(dt.month)+'-'+z(dt.day):null});
+  for(const k in o)walk(o[k],dt);
+ })(data,null);
+ return out;
+}
+async function ghFetch(){
+ try{
+  const r=await fetch(GH_URL+'/hrv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rt:S.gh.rt})});
+  if(r.status===401){S.gh.expired=true;save();return {err:'reconnect'}}
+  if(!r.ok)return {err:'erreur '+r.status};
+  const j=await r.json();return {pts:ghParse(j.data)};
+ }catch(e){return {err:'pas de connexion'}}
+}
+function ghApply(v,silent){
+ const d=day();
+ if(silent&&hasHrv(d))return;
+ d.hrv=Math.round(v*10)/10;d.hrvSrc='google';
+ if(S.gh)S.gh.expired=false;
+ save();closeGh();
+ const a=document.activeElement;
+ if(!(a&&a.id==='hrv'))render();
+}
+async function ghRun(silent){
+ if(!ghConnected())return;
+ const res=await ghFetch();
+ if(res.err){
+  if(res.err==='reconnect'){if(silent)render();else openGh('Connexion expirée : reconnecte-toi.')}
+  else if(!silent)ghMsg('Impossible de lire Google Health ('+res.err+').');
+  return;
+ }
+ const dated=res.pts.filter(p=>p.k).sort((a,b)=>a.k<b.k?1:-1);
+ const last=dated[0]||res.pts[0];
+ if(!last){if(!silent)ghMsg('Aucune VFC trouvée dans Google Health.');return}
+ if(last.k===dkey()){ghApply(last.v,silent);return}
+ if(silent)return;
+ const when=last.k?new Date(last.k+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'date inconnue';
+ ghMsg(`Pas encore de VFC pour aujourd'hui. Dernière valeur : <b>${last.v} ms</b> (${when}). <button class="chip" data-a="ghforce" data-v="${last.v}">Utiliser quand même</button>`,true);
+}
+function ghAuto(){
+ if(!ghOn()||!ghConnected()||S.gh.expired)return;
+ if(hasHrv(S.days[dkey()]))return;
+ if(Date.now()-(S.gh.tried||0)<600000)return;
+ S.gh.tried=Date.now();save();ghRun(true);
+}
+
 /* ---------- Événements ---------- */
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
@@ -786,6 +894,14 @@ document.addEventListener('click',e=>{
  else if(a==='focus'){day().override=k;save();render()}
  else if(a==='mode'){day().mode=k;save();render()}
  else if(a==='rng'){rng=+k;render()}
+ else if(a==='ghopen')openGh()
+ else if(a==='ghclose')closeGh()
+ else if(a==='ghsave'){const c=((document.querySelector('#ghcode')||{}).value||'').trim();if(c.length<20)ghMsg('Colle le code complet affiché par la page Google.');else{S.gh={rt:c,tried:0};save();ghMsg('Connexion enregistrée. Import en cours…');ghRun(false)}}
+ else if(a==='ghimport'){ghMsg('Import en cours…');ghRun(false)}
+ else if(a==='ghforce')ghApply(parseFloat(b.dataset.v),false)
+ else if(a==='ghoff'){S.gh=null;save();closeGh();render()}
+ else if(a==='who')enterProfile(k)
+ else if(a==='switch')showWho()
  else if(a==='wx')openWx();
  else if(a==='wxno')closeWx();
  else if(a==='wxok')setCity();
@@ -829,11 +945,11 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
  if(e.target.id==='dehrv'){const v=parseFloat(e.target.value),k=e.target.dataset.k;day(k).hrv=isNaN(v)?null:v;save();render();return}
- if(e.target.id==='hrv'){const v=parseFloat(e.target.value);day().hrv=isNaN(v)?null:v;save();render()}
+ if(e.target.id==='hrv'){const v=parseFloat(e.target.value);const dd=day();dd.hrv=isNaN(v)?null:v;dd.hrvSrc=undefined;save();render()}
 });
 
-render();
-initWeather();
+migrate();
+showWho();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
