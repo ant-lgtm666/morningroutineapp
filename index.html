@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,7 +14,8 @@
 <style>
 :root{--bg:#1c1f24;--card:#252932;--line:#353b46;--text:#e8e3da;--mute:#9ba2ad;--accent:#e2b48e;--accent2:#ecd0b4;--ok:#9ccfa9;--cold:#92b9d6;--r:18px;--raised:#2d323c;--animbg:#20242a;--far:#9d8268;--gl:#3b424e;--prop:#2d323c;--propl:#4b5360;--on:#2a241e;--accbg:#34312f;--chkb:#5b6370;--tabbg:rgba(28,31,36,.94)}
 html,body{transition:background .4s}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,.item,.chip,.hist,.tabs{-webkit-user-select:none;user-select:none}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 .app{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 96px)}
 h1{font-size:28px;margin:0;letter-spacing:-.5px}
@@ -633,7 +634,7 @@ function viewStats(){
  <h2>Journal</h2><div class="card">${journal}</div><small class="sub" style="display:block;margin:-2px 4px 0">Touche un jour pour le corriger ou le supprimer.</small>
  <h2>VFC</h2><div class="card">${spark(hrv)}${hrv.length?`<small class="sub">Dernière valeur : ${hrv[hrv.length-1]} ms · moyenne ${Math.round(hrv.reduce((a,b)=>a+b,0)/hrv.length)} ms</small>`:''}</div>
  <h2>Dernières séances</h2><div class="card">${S.workouts.slice(0,10).map(w=>`<div class="hist"><div><b>${ICON[w.focus]} ${LABEL[w.focus]}</b><br><span>${new Date(w.date).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} · ${MODE[w.mode].l}</span></div><div>${avg(w.reps)} reps<br><span>en moyenne</span></div></div>`).join('')||'<small class="sub">Aucune séance pour le moment.</small>'}</div>
- <h2>Données</h2><button class="btn ghost" style="margin-bottom:8px" data-a="bdopen">🎂 Mes anniversaires${bdList().length?' ('+bdList().length+')':''}</button>
+ <h2>Données</h2><button class="btn ghost" style="margin-bottom:8px" data-a="beeptest">🔔 Tester le bip</button><button class="btn ghost" style="margin-bottom:8px" data-a="bdopen">🎂 Mes anniversaires${bdList().length?' ('+bdList().length+')':''}</button>
  <button class="btn ghost" style="margin-bottom:8px" data-a="syncopen">${S.sync?'🔄 Synchronisation active'+(S.sync.err?' · ⚠️':(S.sync.at?' · '+new Date(S.sync.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'')):'☁️ Synchroniser mes appareils'}</button>
  <button class="btn ghost" data-a="export">Copier mes données (sauvegarde)</button>
  <button class="btn ghost" style="margin-top:8px" data-a="wipe">Effacer toutes mes données</button>`;
@@ -668,7 +669,7 @@ function render(){
 
 /* ---------- Séance guidée ---------- */
 let sess=null,T=null,AC=null,WL=null;
-function beep(f=880,dur=.15){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+dur)}catch(e){}}
+function beep(f=880,dur=.15){try{try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.6,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
 function buildSteps(f,mode,home,atHome){
  const st=[];
  for(let i=0;i<10;i++){
@@ -699,7 +700,7 @@ function enterStep(){
 function tick(){
  if(sess.paused)return;
  const ms=sess.endAt-Date.now(),r=Math.max(0,Math.ceil(ms/1000)),st=sess.steps[sess.i];
- if(st&&st.mid&&!sess.midDone&&ms<=st.d*500){sess.midDone=true;beep(1000,.3)}
+ if(st&&st.k==='timed'&&!sess.midDone&&ms<=st.d*500){sess.midDone=true;beep(1000,.3)}
  if(r!==sess.remain){sess.remain=r;upTimer();if(r>0&&r<=3)beep(660,.08)}
  if(r<=0){beep(880,.3);next()}
 }
@@ -1124,6 +1125,7 @@ document.addEventListener('click',e=>{
  else if(a==='medstop')medClose()
  else if(a==='medok')medClose()
  else if(a==='bdopen')openBd()
+ else if(a==='beeptest'){beep(1000,.3);setTimeout(()=>beep(660,.3),500)}
  else if(a==='bdclose')closeBd()
  else if(a==='bdok'){S.bdSeen=dkey();persist();const e=document.querySelector('#bdg');if(e)e.remove()}
  else if(a==='bdimport'){const arr=bdParse((document.querySelector('#bdtxt')||{}).value);if(!arr){const m=document.querySelector('#bdmsg');if(m)m.textContent='Aucune ligne reconnue. Format attendu : JJ/MM Nom (une ligne par personne).'}else{S.bd={list:arr,t:Date.now()};save();render();openBd('✓ '+arr.length+' anniversaires importés.')}}
@@ -1195,6 +1197,8 @@ document.addEventListener('change',e=>{
 migrate();
 showWho();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener('dblclick',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
 </script>
 </body>
 </html>
