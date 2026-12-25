@@ -107,6 +107,12 @@ input[type=number],input[type=text],select{background:var(--raised);color:var(--
 .pc{width:100%;max-width:380px;display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;color:var(--text);text-align:left;font:inherit}
 .pc b{display:block;font-size:19px}.pc small{color:var(--mute)}
 .av{width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--on);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;flex:none}
+.chip.bd{background:var(--accbg);border-color:var(--accent);color:var(--accent);font-weight:600;cursor:default;max-width:200px;text-align:right}
+#med{position:fixed;inset:0;z-index:12;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+#med.on{display:flex}
+#med .row{width:100%;max-width:360px}
+.breath{width:210px;height:210px;border-radius:50%;background:radial-gradient(circle,var(--accent2),var(--accent));opacity:.85;animation:breathe 10s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(.6)}50%{transform:scale(1)}}
 .msg{background:var(--raised);border-radius:14px;padding:14px;max-width:440px}
 
 .app{position:relative;z-index:1}
@@ -146,71 +152,73 @@ const ICON={pompes:'💪',abdos:'🔥',jambes:'🦵'};
 const MODE={reveil:{l:'Réveil musculaire',i:'🌅'},etir:{l:'Étirements jambes',i:'🧘'}};
 
 // x(nom, consigne, anim, nom variante dure, consigne, anim)
-const x=(a,b,k,c,d,k2)=>[{n:a,c:b,k},{n:c,c:d,k:k2||k}];
+const x=(a,b,k,c,d,k2,dur)=>[{n:a,c:b,k,dur},{n:c,c:d,k:k2||k,dur}];
 const EX={
  pompes:[
-  x(`Pompes classiques`,`Mains sous les épaules, corps gainé, poitrine proche du sol.`,`pushup`,`Pompes tempo`,`Descente en 3 secondes, remontée explosive.`,`pushup:slow`),
-  x(`Pompes explosives`,`Pousse fort pour décoller les mains. Réception souple.`,`pushup:fast`,`Pompes avec claquement`,`Décolle les mains et claque-les. Seulement si tu es à l'aise.`),
+  x(`Pompes classiques`,`Mains sous les épaules, corps gainé, poitrine proche du sol. Pectoraux.`,`pushup`,`Pompes tempo`,`Descente en 3 secondes, remontée explosive.`,`pushup:slow`),
   x(`Pompes pieds surélevés`,`Pieds sur une chaise. Plus de charge sur le haut des pectoraux et les épaules.`,`pushup_dec`,`Pompes pieds surélevés tempo`,`Descente en 3 secondes, pause 1 seconde en bas.`,`pushup_dec:slow`),
-  x(`Pompes pike (épaules)`,`Hanches hautes en V inversé, descends la tête entre les mains. Travail des épaules.`,`pike`,`Pompes pike pieds surélevés`,`Même mouvement, pieds sur une chaise.`),
   x(`Pompes diamant`,`Mains en losange sous la poitrine, coudes serrés. Forte sollicitation des triceps.`,`pushup`,`Pompes diamant pieds surélevés`,`Même position, pieds sur une chaise.`,`pushup_dec`),
-  x(`Pompes larges`,`Mains plus larges que les épaules. Poitrine à 2 cm du sol.`,`pushup`,`Pompes larges avec pause`,`Pause 2 secondes en bas.`,`pushup:slow`),
+  x(`Dips sur chaise`,`Mains sur le bord, descends jusqu'à 90° aux coudes, pas plus bas. Triceps et bas des pectoraux.`,`dips`,`Dips jambes tendues`,`Même mouvement, jambes tendues devant.`),
   x(`Pompes décalées`,`Une main avancée, l'autre reculée. Change de côté à mi-série.`,`pushup`,`Pompes archer`,`Mains très larges, descends sur un bras en gardant l'autre tendu. Alterne.`),
-  x(`Pompes pause en bas`,`Poitrine à 2 cm du sol, tiens 1 seconde, remonte.`,`pushup:slow`,`Pompes pause 3 secondes`,`Même mouvement, pause de 3 secondes en bas.`),
-  x(`Dips sur chaise`,`Mains sur le bord, descends jusqu'à 90° aux coudes, pas plus bas. Triceps.`,`dips`,`Dips jambes tendues`,`Même mouvement, jambes tendues devant.`),
-  x(`Push-up plus`,`Bras tendus, pousse le sol pour écarter les omoplates en haut. Protège les épaules.`,`plus`,`Push-up plus pieds surélevés`,`Même mouvement, pieds sur une chaise.`)],
+  x(`Pompes bras écartés`,`Mains plus larges que les épaules, corps gainé, descends la poitrine près du sol, coudes à 45°, remonte. Pectoraux.`,`pushup`,`Pompes bras écartés`,`Même mouvement.`),
+  x(`Pompes diamant`,`Mains en losange sous la poitrine, coudes serrés, rythme normal. Triceps.`,`pushup`,`Pompes diamant`,`Même mouvement.`),
+  x(`Pompes bras serrés`,`Mains sous la poitrine, écartées de la largeur des épaules ou moins, coudes le long du corps. Triceps.`,`pushup`,`Pompes bras serrés`,`Même mouvement.`),
+  x(`Pompes bras serrés, tempo lent`,`Mains sous la poitrine, coudes le long du corps. Descente en 3 secondes, remonte. Triceps.`,`pushup:slow`,`Pompes bras serrés, tempo lent`,`Même mouvement.`),
+  x(`Pompes pause en bas`,`Poitrine à 2 cm du sol, tiens 1 seconde, remonte. Pectoraux.`,`pushup:slow`,`Pompes pause 3 secondes`,`Même mouvement, pause de 3 secondes en bas.`)],
  abdos:[
-  x(`Bicycle crunch`,`Coude vers le genou opposé, l'autre jambe tendue. Compte chaque côté.`,`bicycle`,`Bicycle lent`,`Pause 1 seconde à chaque coude-genou.`,`bicycle:slow`),
-  x(`Reverse crunch`,`Genoux vers la poitrine, décolle le bassin. Mouvement lent et contrôlé, sans élan.`,`revcrunch`,`Reverse crunch lent`,`Montée en 3 secondes, descente en 3 secondes.`,`revcrunch:slow`),
-  x(`Relevés de jambes allongé`,`Jambes tendues, descends sans cambrer le bas du dos.`,`legraise`,`Relevés de jambes lents`,`Descente en 3 secondes, talons au-dessus du sol.`,`legraise:slow`),
-  x(`Curl-up (McGill)`,`Une jambe pliée, mains sous le creux des reins. Décolle seulement la tête et les épaules.`,`curlup`,`Curl-up bras tendus`,`Bras tendus devant, même amplitude.`),
-  x(`Dead bug`,`Bras et jambe opposés s'étendent, bas du dos collé au sol. Compte chaque côté.`,`deadbug`,`Dead bug lent`,`Mouvement de 4 secondes, bas du dos collé.`,`deadbug:slow`),
-  x(`Bird dog`,`À 4 pattes, étends un bras et la jambe opposée sans bouger le bassin. Compte chaque côté.`,`birddog`,`Bird dog pause 3 secondes`,`Tiens 3 secondes bras et jambe tendus.`,`birddog:slow`),
-  x(`Planche latérale (par côté)`,`Sur l'avant-bras, corps aligné, monte et descends la hanche. Obliques.`,`plank`,`Planche latérale jambe levée`,`Même mouvement, jambe du dessus levée.`),
-  x(`Planche + touche d'épaule`,`En planche, touche l'épaule opposée. Bassin immobile. Compte chaque touche.`,`plank_tap`,`Planche + touche d'épaule lente`,`Mouvement de 3 secondes, bassin immobile.`,`plank_tap:slow`),
-  x(`Mountain climbers`,`En planche, ramène les genoux vers la poitrine. Compte chaque genou.`,`mtn`,`Mountain climbers rapides`,`Même mouvement, rythme soutenu.`,`mtn:fast`),
-  x(`Hollow body rocks`,`Corps en banane, bas du dos au sol, balance d'avant en arrière.`,`hollow`,`V-ups`,`Mains et pieds se rejoignent en haut, jambes tendues.`,`vup`)],
+  x(`Bicycle crunch`,`Allongé, coude vers le genou opposé, l'autre jambe tendue. Compte chaque côté.`,`bicycle`,`Bicycle lent`,`Pause 1 seconde à chaque coude-genou.`,`bicycle:slow`),
+  x(`Relevés de jambes allongé`,`Jambes tendues, descends sans cambrer : garde le bas du dos plaqué au sol.`,`legraise`,`Relevés de jambes lents`,`Descente en 3 secondes, talons au-dessus du sol.`,`legraise:slow`),
+  x(`Curl-up (McGill)`,`Une jambe pliée, mains sous le creux des reins. Décolle seulement la tête et les épaules, sans plier le dos.`,`curlup`,`Curl-up bras tendus`,`Bras tendus devant, même amplitude.`),
+  x(`Rollout à genoux, amplitude`,`À genoux, roue sous les épaules. Roule vers l'avant sans creuser le bas du dos (côtes rentrées), puis reviens en serrant les abdos. Arrête-toi avant que le dos se creuse.`,`rollout:wheel`,`Rollout à genoux, amplitude`,`Même mouvement.`),
+  x(`Reverse crunch lent`,`Genoux vers la poitrine, décolle le bassin. Montée en 2 secondes, descente en 2 secondes, sans élan.`,`revcrunch`,`Reverse crunch sur banc incliné`,`Allongé sur un banc ou une planche inclinée, tête en haut, mains qui tiennent le haut. Même mouvement.`,`revcrunch:slow`),
+  x(`Relevés de buste (sit-up)`,`Monte jusqu'à t'asseoir, pieds posés, puis redescends doucement. Ne tire pas sur la nuque.`,`situp`,`Relevés de buste bras tendus`,`Bras tendus au-dessus de la tête, même mouvement.`),
+  x(`Nageur`,`Allongé sur le ventre, lève un bras et la jambe opposée, alterne sans à-coups pendant 45 secondes. Chronomètre. Appuie sur Démarrer quand tu es en position.`,`swimmer`,`Nageur`,`Même mouvement.`,`swimmer`,45),
+  x(`Russian twist pieds levés`,`Assis, buste incliné, pieds décollés, tourne le buste de chaque côté en contrôlant. Compte chaque côté.`,`russian`,`Russian twist pieds levés lent`,`Rotation lente, 2 secondes par côté.`,`russian:slow`),
+  x(`V-ups`,`Mains et pieds se rejoignent en haut, jambes tendues. Redescends sans poser.`,`vup`,`V-ups lents`,`Montée en 2 secondes, descente en 3 secondes.`,`vup:slow`),
+  x(`Ciseaux (flutter kicks)`,`Allongé sur le dos, bas du dos plaqué au sol, jambes tendues à 20 cm du sol. Bats les jambes en alternance, petits mouvements rapides pendant 45 secondes. Chronomètre. Appuie sur Démarrer quand tu es en position.`,`flutter`,`Ciseaux`,`Même mouvement.`,`flutter`,45)],
  jambes:[
-  x(`Squats`,`Pieds largeur d'épaules, cuisses parallèles, talons au sol.`,`squat`,`Squats sautés`,`Saute en haut, réception souple.`,`squat_jump`),
-  x(`Squats bulgares`,`Pied arrière sur une chaise. Reps par jambe.`,`bulgarian`,`Squats bulgares tempo`,`Descente en 3 secondes. Par jambe.`,`bulgarian:slow`),
-  x(`Squat pistol assisté`,`Sur une jambe, main sur un support si besoin. Par jambe.`,`pistol`,`Pistol squat`,`Squat complet sur une jambe, sans appui.`),
-  x(`Montées sur chaise`,`Monte sur une chaise en poussant avec la jambe d'appui, redescends en contrôle. Par jambe.`,`stepup`,`Montées explosives`,`Pousse fort et monte le genou. Par jambe.`,`stepup:fast`),
-  x(`Fentes arrière`,`Un pas en arrière, genou frôle le sol. Compte chaque jambe.`,`lunge`,`Fentes arrière lentes`,`Descente en 3 secondes. Compte chaque jambe.`,`lunge:slow`),
-  x(`Soulevé de terre une jambe`,`Hanche en arrière, dos droit, jambe libre tendue derrière. Ischios et fessiers. Par jambe.`,`rdl1`,`Soulevé une jambe lent`,`Descente en 4 secondes. Par jambe.`,`rdl1:slow`),
-  x(`Pont fessier`,`Allongé, pousse les hanches, serre les fessiers 1 seconde en haut.`,`bridge`,`Pont fessier une jambe`,`Une jambe tendue en l'air. Reps par jambe.`,`bridge1`),
-  x(`Pont ischios (talons)`,`Allongé, talons loin des fesses, pousse sur les talons et monte les hanches.`,`hambridge`,`Pont ischios une jambe`,`Même mouvement sur une jambe. Par jambe.`),
-  x(`Fentes latérales`,`Grand pas sur le côté, fesses en arrière, l'autre jambe tendue. Compte chaque côté. Illustration indicative.`,`squat`,`Fentes latérales avec pause`,`Pause 2 secondes en bas. Illustration indicative.`,`squat:slow`),
-  x(`Mollets debout`,`Monte sur la pointe des pieds, descends lentement. Utile pour la course.`,`calf`,`Mollets une jambe`,`Même mouvement sur une jambe. Par jambe.`)]
+  x(`Squats bulgares, jambe droite`,`Pied arrière gauche sur une chaise, buste droit. Descends jusqu'à avoir la cuisse avant parallèle au sol. 12 reps sur la jambe droite. Quadriceps.`,`bulgarian`,`Squats bulgares, jambe droite`,`Même mouvement.`),
+  x(`Squats bulgares, jambe gauche`,`Pied arrière droit sur une chaise, buste droit. Descends jusqu'à avoir la cuisse avant parallèle au sol. 12 reps sur la jambe gauche. Quadriceps.`,`bulgarian`,`Squats bulgares, jambe gauche`,`Même mouvement.`),
+  x(`Squat`,`Pieds largeur d'épaules, descends jusqu'à avoir les cuisses parallèles au sol, talons au sol, dos droit, remonte sans à-coup. Quadriceps.`,`squat`,`Squat`,`Même mouvement.`),
+  x(`Squat sumo`,`Pieds très écartés, pointes tournées vers l'extérieur, descends bien droit jusqu'aux cuisses parallèles en poussant les genoux vers l'extérieur. Adducteurs et fessiers. Illustration indicative.`,`squat`,`Squat sumo`,`Même mouvement.`),
+  x(`Fentes marchées`,`Un grand pas en avant, genou arrière frôle le sol, puis avance l'autre jambe et enchaîne en marchant. Compte chaque pas. Quadriceps et fessiers.`,`wlunge`,`Fentes marchées`,`Même mouvement.`),
+  x(`Reverse Nordic (quadriceps)`,`À genoux, mains croisées sur la poitrine. Penche tout le corps en arrière d'un seul bloc, aussi loin que tu contrôles, puis reviens. Amplitude réduite au début.`,`revnordic`,`Reverse Nordic`,`Même mouvement.`),
+  x(`Pont ischios, talons posés`,`Allongé, talons loin des fesses, jambes presque tendues. Pousse sur les talons et monte les hanches, montée et descente lentes. Ischios.`,`hambridge`,`Pont ischios, talons posés`,`Même mouvement.`),
+  x(`Soulevé de terre une jambe`,`Hanche en arrière, dos droit, jambe libre tendue derrière. Descente lente et sans douleur. Par jambe. Ischios.`,`rdl1`,`Soulevé de terre une jambe`,`Même mouvement.`),
+  x(`Fentes arrière`,`Un pas en arrière, genou frôle le sol. Compte chaque jambe.`,`lunge`,`Fentes arrière`,`Même mouvement.`),
+  x(`Fentes latérales`,`Grand pas sur le côté, fesses en arrière, l'autre jambe tendue. Compte chaque côté. Illustration indicative.`,`squat`,`Fentes latérales`,`Même mouvement.`)]
 };
 
+EX.abdos.forEach(e=>{e[1]=e[0]});EX.jambes.forEach(e=>{e[1]=e[0]});EX.pompes.forEach(e=>{e[1]=e[0]});
 // Variantes « maison » (kettlebell 10 kg ou haltères 5 kg), utilisées à la place de l'exercice au poids du corps du même numéro
 const HOME={
  pompes:{
-  3:{n:`Développé épaules haltères`,c:`Debout, un haltère de 5 kg par main à hauteur d'épaules, pousse au-dessus de la tête sans cambrer.`,k:`ohp:db`,t0:1},
-  4:{n:`Pompes sur haltères`,c:`Mains sur deux haltères de 5 kg pour descendre plus bas qu'au sol. Poignets neutres.`,k:`pushup:db`},
-  5:{n:`Développé au sol haltères`,c:`Allongé, un haltère de 5 kg par main, pousse vers le plafond. Coudes à 45° du corps.`,k:`floorpress:db`,t0:1},
-  7:{n:`Pull-over kettlebell`,c:`Allongé, kettlebell de 10 kg à deux mains, passe-la au-dessus de la tête puis reviens, bras presque tendus.`,k:`pullover:kb`},
-  8:{n:`Extension triceps kettlebell`,c:`Kettlebell de 10 kg à deux mains derrière la tête, tends les bras vers le plafond. Coudes serrés.`,k:`tricext:kb`}},
+  0:{n:`Pompes sur haltères`,c:`Mains sur deux haltères de 5 kg pour descendre plus bas qu'au sol. Poignets neutres.`,k:`pushup:db`},
+  1:{n:`Développé au sol haltères`,c:`Allongé, un haltère de 5 kg par main, pousse vers le plafond. Coudes à 45° du corps.`,k:`floorpress:db`,t0:1},
+  2:{n:`Extension triceps kettlebell`,c:`Kettlebell de 10 kg à deux mains derrière la tête, tends les bras vers le plafond. Coudes serrés.`,k:`tricext:kb`},
+  5:{n:`Pompes bras écartés sur haltères`,c:`Mains sur deux haltères de 5 kg, plus larges que les épaules, descends plus bas qu'au sol. Poignets neutres. Pectoraux.`,k:`pushup:db`},
+  7:{n:`Pompes bras serrés sur haltères`,c:`Mains sur deux haltères de 5 kg rapprochés sous la poitrine, coudes le long du corps. Poignets neutres. Triceps.`,k:`pushup:db`},
+  8:{n:`Pompes bras serrés sur haltères, tempo lent`,c:`Mains sur deux haltères de 5 kg rapprochés, coudes le long du corps. Descente en 3 secondes. Triceps.`,k:`pushup:db:slow`,t0:1},  9:{n:`Pull-over kettlebell`,c:`Allongé, kettlebell de 10 kg à deux mains, passe-la au-dessus de la tête puis reviens, bras presque tendus.`,k:`pullover:kb`}},
  abdos:{
-  3:{n:`Crunch lesté`,c:`Kettlebell de 10 kg contre la poitrine, décolle seulement la tête et les épaules.`,k:`crunchw:kb`},
-  4:{n:`Dead bug avec haltères`,c:`Un haltère de 5 kg par main, bras tendus vers le plafond, étends bras et jambe opposés. Bas du dos collé.`,k:`deadbug:db`},
-  8:{n:`Woodchop kettlebell`,c:`Kettlebell de 10 kg, de l'épaule haute vers la hanche opposée en tournant le buste. Compte chaque côté.`,k:`woodchop:kb`},
-  9:{n:`Hollow hold avec haltère`,c:`Corps en banane, un haltère de 5 kg tenu à deux mains au-dessus de la tête. Balance doucement.`,k:`hollow:db`}},
+  7:{n:`Russian twist lesté, pieds levés`,c:`Assis, buste incliné, pieds décollés, kettlebell de 10 kg : tourne le buste de chaque côté. Compte chaque côté.`,k:`russian:kb`}},
  jambes:{
-  0:{n:`Goblet squat kettlebell`,c:`Kettlebell de 10 kg contre la poitrine, cuisses parallèles, talons au sol.`,k:`goblet:kb`},
-  1:{n:`Squats bulgares haltères`,c:`Pied arrière sur une chaise, un haltère de 5 kg par main. Reps par jambe.`,k:`bulgarian:db`},
-  3:{n:`Montées sur chaise haltères`,c:`Un haltère de 5 kg par main, monte en poussant avec la jambe d'appui. Par jambe.`,k:`stepup:db`},
-  4:{n:`Fentes arrière haltères`,c:`Un haltère de 5 kg par main, un pas en arrière. Compte chaque jambe.`,k:`lunge:db`},
-  5:{n:`Soulevé de terre une jambe kettlebell`,c:`Kettlebell de 10 kg en main, hanche en arrière, jambe libre tendue derrière. Par jambe.`,k:`rdl1:kb`},
-  6:{n:`Hip thrust kettlebell`,c:`Kettlebell de 10 kg sur les hanches, pousse et serre les fessiers 1 seconde en haut.`,k:`hipthrust:kb`},
-  7:{n:`Swing kettlebell`,c:`Kettlebell de 10 kg, charnière de hanche puis projette les hanches en avant. Le mouvement vient des fessiers.`,k:`swing:kb`},
-  9:{n:`Mollets haltères`,c:`Un haltère de 5 kg par main, monte sur la pointe des pieds, descends lentement.`,k:`calf:db`,t0:1}}
+  0:{n:`Squats bulgares haltères, jambe droite`,c:`Pied arrière gauche sur une chaise, un haltère de 5 kg par main. 12 reps sur la jambe droite.`,k:`bulgarian:db`},
+  1:{n:`Squats bulgares haltères, jambe gauche`,c:`Pied arrière droit sur une chaise, un haltère de 5 kg par main. 12 reps sur la jambe gauche.`,k:`bulgarian:db`},
+  2:{n:`Squat kettlebell (goblet)`,c:`Kettlebell de 10 kg contre la poitrine, cuisses parallèles, dos droit.`,k:`goblet:kb`},
+  3:{n:`Squat sumo kettlebell`,c:`Kettlebell de 10 kg tenue à deux mains entre les jambes, pieds très écartés, descends bien droit jusqu'aux cuisses parallèles. Illustration indicative.`,k:`goblet:kb`},
+  4:{n:`Fentes marchées haltères`,c:`Un haltère de 5 kg par main, un grand pas en avant, genou arrière frôle le sol, enchaîne en marchant. Compte chaque pas.`,k:`wlunge:db`},
+  8:{n:`Fentes arrière haltères`,c:`Un haltère de 5 kg par main, un pas en arrière. Compte chaque jambe.`,k:`lunge:db`},
+  7:{n:`Soulevé de terre une jambe kettlebell`,c:`Kettlebell de 10 kg en main, hanche en arrière, dos plat, jambe libre tendue derrière. Descente lente et sans douleur. Par jambe.`,k:`rdl1:kb`},
+  9:{n:`Fentes latérales kettlebell`,c:`Kettlebell de 10 kg contre la poitrine, grand pas sur le côté, fesses en arrière. Compte chaque côté. Illustration indicative.`,k:`goblet:kb`}}
 };
-function exFor(f,i,load){
+// Remplaçants quand tu n'es pas à la maison : la roue abdominale n'est dispo qu'à la maison
+const EXALT={abdos:{3:x(`Abdos classiques, mains sur les tempes`,`Allongé, genoux pliés, pieds au sol, mains sur les tempes. Décolle les épaules en expirant, redescends sans poser la tête, sans tirer sur la nuque.`,`curlup`,`Abdos classiques, mains sur les tempes`,`Même mouvement.`)}};
+function exFor(f,i,load,atHome){
  const p=S.progress[f][i],H=load&&HOME[f][i];
  if(H){const h=p.h||(p.h={r:12,t:0}),tp=h.t||H.t0;
   return {n:H.n+(tp?' (tempo lent)':''),c:H.c+(tp?' Descente en 3 secondes.':''),k:H.k+(tp?':slow':''),target:h.r,home:true};}
- const e=EX[f][i][p.v];return {n:e.n,c:e.c,k:e.k,target:p.r,home:false};
+ const base=(atHome===false&&EXALT[f]&&EXALT[f][i])?EXALT[f][i]:EX[f][i];
+ const e=base[p.v];return {n:e.n,c:e.c,k:e.k,target:p.r,home:false,dur:e.dur};
 }
 const suggestLoad=f=>((S.cnt&&S.cnt[f])||0)%2===0;
 const isLoad=(d,f)=>d.home===true&&(d.load!=null?d.load:suggestLoad(f));
@@ -219,24 +227,24 @@ const isLoad=(d,f)=>d.home===true&&(d.load!=null?d.load:suggestLoad(f));
 const MOB={
  reveil:[
   {n:`Chat-vache`,k:`catcow`,c:`À 4 pattes, alterne dos rond et dos creux. Dégage les lombaires.`},
-  {n:`Balancements de jambe avant-arrière`,k:`legswing`,c:`Appuyé au mur, balance la jambe tendue. 20 s par jambe. Assouplit ischios et hanches.`},
-  {n:`Genoux poitrine`,k:`kneechest`,c:`Allongé, serre les genoux contre la poitrine. Étire les lombaires.`},
-  {n:`Fente avec rotation`,k:`wgs`,c:`Grande fente, tourne le buste et lève le bras. 20 s par côté. Très utile pour la course.`},
-  {n:`Posture de l'enfant`,k:`child`,c:`Fesses sur les talons, bras loin devant. Respire dans le bas du dos.`},
-  {n:`Cercles de hanches`,k:`legswing`,c:`Grands cercles du genou, debout sur une jambe. 20 s par jambe.`},
-  {n:`Rotation lombaire allongée`,k:`kneechest`,c:`Genoux pliés, laisse tomber les jambes d'un côté puis l'autre. Étire les lombaires. Illustration indicative.`},
+  {n:`Balancements de jambe avant-arrière`,k:`legswing`,c:`Appuyé au mur, balance la jambe tendue. 22 s par jambe, un bip indique le changement. Assouplit ischios et hanches.`},
+  {n:`Pont fessier dynamique`,k:`bridge`,c:`Allongé, pieds au sol, monte les hanches en serrant les fessiers puis redescends doucement. Réveille les fessiers et mobilise le bas du dos.`},
+  {n:`Fente avec rotation`,k:`wgs`,c:`Grande fente, tourne le buste et lève le bras. 22 s par côté, un bip indique le changement. Très utile pour la course.`},
+  {n:`Rotations du buste debout`,k:`woodchop`,c:`Debout, pieds écartés, bras relâchés, tourne le buste d'un côté puis de l'autre en laissant les bras suivre. Assouplit le dos et les hanches. Illustration indicative.`},
+  {n:`Cercles de hanches`,k:`legswing`,c:`Grands cercles du genou, debout sur une jambe. 22 s par jambe, un bip indique le changement.`},
+  {n:`Sphinx (extension du dos)`,k:`sphinx`,c:`Allongé sur le ventre, appuyé sur les avant-bras, relève la poitrine en gardant le bassin au sol. Respire. Ouvre le devant des hanches et mobilise les lombaires.`},
   {n:`Marche de l'ours`,k:`bearwalk`,c:`Mains qui marchent jusqu'en planche, puis reviens. Étire ischios et dos.`},
-  {n:`Ouverture de hanches 90/90`,k:`butterfly`,c:`Assis, jambes à 90°, bascule d'un côté à l'autre. 20 s par côté. Illustration indicative.`}],
+  {n:`Ouverture de hanches 90/90`,k:`butterfly`,c:`Assis, jambes à 90°, bascule d'un côté à l'autre. 22 s par côté, un bip indique le changement. Illustration indicative.`}],
  etir:[
-  {n:`Quadriceps debout`,k:`quad`,c:`Talon vers la fesse, genoux serrés. 20 s par jambe.`},
-  {n:`Ischios jambe tendue`,k:`hamstring`,c:`Talon posé devant, buste penché dos droit. 20 s par jambe.`},
-  {n:`Fente basse (psoas)`,k:`psoas`,c:`Genou arrière au sol, pousse le bassin vers l'avant. 20 s par côté.`},
-  {n:`Mollets au mur`,k:`calfwall`,c:`Jambe arrière tendue, talon au sol. 20 s par jambe.`},
-  {n:`Fessiers (position 4)`,k:`kneechest`,c:`Allongé, cheville sur le genou opposé, tire la cuisse. 20 s par côté. Illustration indicative.`},
+  {n:`Quadriceps debout`,k:`quad`,c:`Talon vers la fesse, genoux serrés. 22 s par jambe, un bip indique le changement.`},
+  {n:`Ischios jambe tendue`,k:`hamstring`,c:`Talon posé devant, buste penché dos droit. 22 s par jambe, un bip indique le changement.`},
+  {n:`Fente basse (psoas)`,k:`psoas`,c:`Genou arrière au sol, pousse le bassin vers l'avant. 22 s par côté, un bip indique le changement.`},
+  {n:`Mollets au mur`,k:`calfwall`,c:`Jambe arrière tendue, talon au sol. 22 s par jambe, un bip indique le changement.`},
+  {n:`Fessiers (position 4)`,k:`kneechest`,c:`Allongé, cheville sur le genou opposé, tire la cuisse. 22 s par côté, un bip indique le changement. Illustration indicative.`},
   {n:`Adducteurs (papillon)`,k:`butterfly`,c:`Assis, plantes de pieds jointes, genoux vers le sol.`},
-  {n:`Soléaire genou plié`,k:`calfwall`,c:`Fente contre le mur, genou avant vers le mur, talon au sol. 20 s par côté.`},
-  {n:`Fente latérale`,k:`hamstring`,c:`Jambe tendue sur le côté, fesses vers l'autre jambe. 20 s par côté. Illustration indicative.`},
-  {n:`Bandelette (croisé debout)`,k:`hamstring`,c:`Jambes croisées, penche-toi du côté de la jambe arrière. 20 s par côté. Illustration indicative.`}]
+  {n:`Squat sumo tenu`,k:`sumohold`,c:`Pieds très écartés, pointes vers l'extérieur, descends en squat profond, mains jointes devant la poitrine, coudes qui poussent les genoux. Tiens la position. Adducteurs, hanches et chevilles. Illustration indicative.`},
+  {n:`Fente latérale`,k:`hamstring`,c:`Jambe tendue sur le côté, fesses vers l'autre jambe. 22 s par côté, un bip indique le changement. Illustration indicative.`},
+  {n:`Squat profond tenu, talons au sol`,k:`sumohold`,c:`Pieds largeur d'épaules, descends le plus bas possible en gardant les talons au sol et le dos droit, mains jointes. Tiens la position. Hanches, chevilles et adducteurs. Illustration indicative.`}]
 };
 const MOB_D=45,EX_EST=55;
 
@@ -281,6 +289,7 @@ function drawPose(p,props,wt){
  const an=limbArm(sh,p.a),af=limbArm(sh,p.a2);
  let ws='';
  if(wt==='db')ws=[an[2],af[2]].map(w=>`<rect x="${(w[0]-6).toFixed(1)}" y="${(w[1]-3.5).toFixed(1)}" width="12" height="7" rx="3" class="wt"/>`).join('');
+ else if(wt==='wheel'){const w=an[2];ws=`<circle cx="${w[0].toFixed(1)}" cy="${(w[1]+2).toFixed(1)}" r="10" class="wt"/><circle cx="${w[0].toFixed(1)}" cy="${(w[1]+2).toFixed(1)}" r="3" class="gl"/>`}
  else if(wt==='kb'){const w=an[2];ws=`<path d="M${(w[0]-5).toFixed(1)},${(w[1]+1).toFixed(1)} q5,-9 10,0" class="wh"/><circle cx="${w[0].toFixed(1)}" cy="${(w[1]+5).toFixed(1)}" r="8" class="wt"/>`}
  return `<line x1="0" y1="${GROUND}" x2="300" y2="${GROUND}" class="gl"/>${props||''}`
   +pl(limbLeg(h,p.l2),'fb')+pl(af,'fb')+torso
@@ -316,6 +325,7 @@ const ANIM={
   P([160,143],180,[0,0],[-90,0,0]),
   P([160,129],160.3,[0,0],[-105,-35,0])]},
  legraise:{p:[P([160,143],180,[0,0],[-90,-90,0]),P([160,143],180,[0,0],[-8,-8,0])]},
+ flutter:{ms:420,p:[P([160,143],180,[0,0],[-5,-5,0],{l2:[-17,-17,0]}),P([160,143],180,[0,0],[-17,-17,0],{l2:[-5,-5,0]})]},
  mtn:{p:[
   Object.assign({},PU_T,{l2:[130,128,-1,0]}),
   Object.assign({},PU_T,{l:[130,128,-1,0],l2:[78,141,-1,40]})],ms:450},
@@ -362,6 +372,9 @@ const ANIM={
  lunge:{p:[
   P([130,83],-90,[90,90],[130,144,-1,0],{l2:[130,144,-1,0]}),
   P([118,112],-90,[90,90],[150,144,-1,0],{l2:[80,138,-1,60]})]},
+ wlunge:{p:[
+  P([130,83],-90,[90,90],[130,144,-1,0],{l2:[130,144,-1,0]}),
+  P([138,114],-90,[90,90],[170,144,-1,0],{l2:[84,139,-1,60]})]},
  calf:{p:[
   P([130,83],-90,[90,90],[130,144,-1,0]),
   P([130,75],-90,[90,90],[130,135.5,-1,70])]},
@@ -386,6 +399,8 @@ const ANIM={
  child:{p:[
   P([130,112],-90,[90,90],[90,180,180]),
   P([104,124],3,[8,8],[30,180,180],{hd:35})]},
+ sphinx:{p:[P([112,143],-5,[160,144,1],[180,180,180]),P([112,143],-38,[176,144,1],[180,180,180],{hd:-15})]},
+ sumohold:{ms:1600,p:[P([96,112],-62,[100,-60],[130,144,-1,0],{l2:[130,144,-1,0]}),P([96,116],-60,[100,-60],[130,144,-1,0],{l2:[130,144,-1,0]})]},
  bearwalk:{p:[
   P([120,86],70,[150,144,1],[130,144,-1,0],{hd:10}),
   PU_T],ms:1200},
@@ -401,6 +416,16 @@ const ANIM={
  calfwall:{props:WALL(190),p:[
   P([138,88],-85,[188,60,1],[160,144,-1,0],{l2:[110,144,-1,0]}),
   P([150,98],-70,[188,60,1],[160,144,-1,0],{l2:[110,144,-1,0]})]},
+ revnordic:{ms:1700,p:[P([100,112],-90,[100,-60],[90,180,180]),P([81.6,117.8],-125,[100,-60],[54.9,180,180],{hd:-8})]},
+ nordic:{ms:2000,p:[P([100,112],-90,[0,0],[90,180,180]),P([130.9,135.7],-15,[15,45],[165,180,180],{hd:15})]},
+ slidercurl:{ms:1600,p:[P([158,118],145.4,[0,0],[190,144,-1,0]),P([158,120],145.4,[0,0],[214,144,-1,0])]},
+ invrow:{ms:1400,props:'<rect x="160" y="84" width="140" height="9" rx="3" class="pr"/><rect x="286" y="93" width="8" height="55" class="pr"/>',p:[P([121.9,136.9],-3.8,[160,85,-1],[60,141,-1,-45],{hd:35}),P([116.7,115.9],-23.9,[160,85,-1],[60,141,-1,-45],{hd:35})]},
+ row1:{ms:1100,p:[P([110,92],-30,[90,90],[130,144,-1,0],{a2:[40,70],hd:-5}),P([110,92],-30,[170,100],[130,144,-1,0],{a2:[40,70],hd:-5})]},
+ fold:{ms:2200,p:[P([130,83],-90,[132,123,1],[130,144,-1,0]),P([112,92],42,[150,141,1],[135,144,-1,0],{hd:50,cv:-10})]},
+ bodysaw:{ms:1700,p:[P([130,126],-13.8,[184,143,1],[70,141,-1,40],{hd:10}),P([130,126],-13.8,[214,143,1],[70,141,-1,40],{hd:10})]},
+ rollout:{ms:1500,p:[P([100,112],-25,[152,144,1],[90,180,180],{hd:15}),P([118,118],-5,[205,143,1],[124.7,180,180],{hd:10})]},
+ superman:{p:[P([130,143],0,[0,0],[180,180,180]),P([130,143],-14,[-14,-14],[192,196,200],{hd:-10})]},
+ swimmer:{ms:900,p:[P([130,143],-14,[-14,-14],[180,180,180],{a2:[0,0],l2:[192,196,200],hd:-10}),P([130,143],-14,[0,0],[192,196,200],{a2:[-14,-14],l2:[180,180,180],hd:-10})]},
  ohp:{p:[P([130,83],-90,[80,-95],[130,144,-1,0]),P([130,83],-90,[-90,-90],[130,144,-1,0])]},
  tricext:{p:[P([130,83],-90,[-90,-210],[130,144,-1,0]),P([130,83],-90,[-90,-90],[130,144,-1,0])]},
  floorpress:{p:[LY({a:[170,270]}),LY({a:[270,270]})]},
@@ -421,7 +446,7 @@ function playAnim(el,key){
  stopAnim();
  const parts=(key||'').split(':'),A=ANIM[parts[0]];
  if(!el||!A)return;
- const spd=parts.includes('slow')?2.2:parts.includes('fast')?.55:1,seg=(A.ms||1000)*spd,wt=parts.includes('db')?'db':parts.includes('kb')?'kb':null;
+ const spd=parts.includes('slow')?2.2:parts.includes('fast')?.55:1,seg=(A.ms||1000)*spd,wt=parts.includes('db')?'db':parts.includes('kb')?'kb':parts.includes('wheel')?'wheel':null;
  const poses=A.p.map(norm),n=poses.length,seq=[];
  for(let i=0;i<n;i++)seq.push(i);
  for(let i=n-2;i>=1;i--)seq.push(i);
@@ -447,7 +472,9 @@ window.gallery=function(){
 /* ---------- État & stockage ---------- */
 const KEY='morning-v4';
 const slots=()=>Array.from({length:10},()=>({v:0,r:12}));
-const defaults=()=>({cnt:{pompes:0,abdos:0,jambes:0},progress:{pompes:slots(),abdos:slots(),jambes:slots()},last:-1,days:{},workouts:[]});
+const VER={pompes:3,abdos:3,jambes:4};
+const slotsG=g=>Array.from({length:10},()=>({v:0,r:12,x:VER[g]}));
+const defaults=()=>({cnt:{pompes:0,abdos:0,jambes:0},progress:{pompes:slotsG('pompes'),abdos:slotsG('abdos'),jambes:slotsG('jambes')},last:-1,days:{},workouts:[],del:{},delW:{},pt:0,bd:{list:[],t:0}});
 let S=defaults();
 // Profils : aucun mot de passe, juste un choix. Chaque profil a ses propres données.
 const PROFILES=[{id:'antonin',name:'Antonin'},{id:'invite',name:'Invité'}];
@@ -455,11 +482,19 @@ const PKEY='morning-last-profile';
 const dataKey=id=>KEY+':'+id;
 let PID=null;
 const pname=()=>((PROFILES.find(p=>p.id===PID))||{}).name||'';
-const save=()=>{if(!PID)return;try{localStorage.setItem(dataKey(PID),JSON.stringify(S))}catch(e){}};
+const snap={};
+const dayJson=d=>{const r=Object.assign({},d);delete r.m;return JSON.stringify(r)};
+function rebuildSnap(){for(const k in snap)delete snap[k];for(const k in S.days)snap[k]=dayJson(S.days[k])}
+// chaque jour modifié reçoit l'heure de sa dernière modification, pour fusionner les appareils
+function stamp(){const now=Date.now();for(const k in S.days){const j=dayJson(S.days[k]);if(snap[k]!==j){S.days[k].m=now;snap[k]=j}}for(const k in snap)if(!S.days[k])delete snap[k]}
+function persist(){if(!PID)return;try{localStorage.setItem(dataKey(PID),JSON.stringify(S))}catch(e){}}
+const save=()=>{if(!PID)return;stamp();persist();schedulePush()};
 function readProfile(id){try{return JSON.parse(localStorage.getItem(dataKey(id))||'null')}catch(e){return null}}
 // les données d'avant les profils sont rattachées à Antonin (l'ancienne copie reste en sauvegarde)
 function migrate(){try{const old=localStorage.getItem(KEY);if(old&&!localStorage.getItem(dataKey('antonin')))localStorage.setItem(dataKey('antonin'),old)}catch(e){}}
-function loadProfile(id){PID=id;S=Object.assign(defaults(),readProfile(id)||{});try{localStorage.setItem(PKEY,id)}catch(e){}}
+function loadProfile(id){PID=id;S=Object.assign(defaults(),readProfile(id)||{});
+ ['pompes','abdos','jambes'].forEach(g=>{if(!(S.progress&&S.progress[g]&&S.progress[g][0]&&S.progress[g][0].x===VER[g])){S.progress[g]=slotsG(g);S.pt=Date.now()}});
+ rebuildSnap();try{localStorage.setItem(PKEY,id)}catch(e){}}
 function showWho(){
  let last=null;try{last=localStorage.getItem(PKEY)}catch(e){}
  const card=p=>{const d=readProfile(p.id),n=d&&d.workouts?d.workouts.length:0;
@@ -470,7 +505,7 @@ function showWho(){
 function enterProfile(id){
  loadProfile(id);
  const w=document.querySelector('#who');if(w)w.remove();
- tab='today';render();window.scrollTo(0,0);initWeather();ghAuto();
+ tab='today';render();window.scrollTo(0,0);initWeather();ghAuto();syncStart();bdayGate();
 }
 const z=n=>String(n).padStart(2,'0');
 const dkey=(d=new Date())=>d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());
@@ -493,7 +528,7 @@ const hasHrv=d=>d&&d.hrv!=null&&!isNaN(d.hrv);
 const STEPS=[
  ['VFC',d=>hasHrv(d)],['Eau',d=>!!d.water],['Séance',d=>!!d.workout],
  ['Douche froide',d=>!!d.shower],['Petit-déj',d=>!!d.breakfast],
- ['Compléments',d=>!!d.supps],['Protéines',d=>!!d.protein]];
+ ['Compléments',d=>!!d.supps],['Protéines',d=>!!d.protein],['Méditation',d=>!!d.med,true]];
 const isComplete=d=>!!d&&STEPS.slice(0,5).every(s=>s[1](d));
 const doneCount=d=>d?STEPS.slice(0,5).filter(s=>s[1](d)).length:0;
 function streak(){
@@ -502,21 +537,21 @@ function streak(){
  while(isComplete(S.days[dkey(d)])){n++;d.setDate(d.getDate()-1)}
  return n;
 }
-const avg=a=>a.length?Math.round(a.reduce((p,c)=>p+c,0)/a.length*10)/10:0;
+const avg=a=>{a=(a||[]).filter(v=>typeof v==='number');return a.length?Math.round(a.reduce((p,c)=>p+c,0)/a.length*10)/10:0};
 
 /* ---------- Vues ---------- */
 function viewToday(){
  const k=dkey(),d=S.days[k]||{},f=plannedFocus();
  const n=doneCount(d),ok=hasHrv(d);
  const dateStr=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
- const est=Math.round((10*EX_EST+9*MOB_D+60)/60),sug=suggestLoad(f),loadOn=isLoad(d,f);
+ const est=Math.round((10*EX_EST+9*MOB_D+120)/60),sug=suggestLoad(f),loadOn=isLoad(d,f);
  const chk=(key,on,lock)=>`<button class="chk ${on?'on':''} ${lock?'lock':''}" data-a="tog" data-k="${key}">${on?'✓':''}</button>`;
  let workoutRow;
  if(d.workout){
   const w=d.workout;
   workoutRow=`<div class="item"><div class="ic">${ICON[w.focus]}</div><div class="tx"><b>Séance de ${LABEL[w.focus].toLowerCase()} terminée</b><small>${w.home?'💪 Avec poids · ':''}${MODE[w.mode].i} ${MODE[w.mode].l} · moyenne ${avg(w.reps)} reps</small></div><button class="chk on" data-a="redo">✓</button></div><small class="sub" style="display:block;margin:2px 0 0 46px">Touche ✓ pour refaire la séance.</small>`;
  }else{
-  workoutRow=`<div class="item"><div class="ic">${ICON[f]}</div><div class="tx"><b>Jour de ${LABEL[f].toLowerCase()} · ~${est} min</b><small>10 exercices + 1 min de gainage</small></div></div>
+  workoutRow=`<div class="item"><div class="ic">${ICON[f]}</div><div class="tx"><b>Jour de ${LABEL[f].toLowerCase()} · ~${est} min</b><small>10 exercices + gainage + dos rond</small></div></div>
    <div class="chips" style="margin:4px 0 14px 46px">${FOCUS.map(x=>`<button class="chip ${x===f?'on':''}" data-a="focus" data-k="${x}">${LABEL[x]}</button>`).join('')}</div>
    <b style="display:block;margin-bottom:8px">Tu es à la maison ?</b>
    <div class="chips"><button class="chip ${d.home===true?'on':''}" data-a="home" data-k="1">🏠 Oui, j'ai mes poids</button><button class="chip ${d.home===false?'on':''}" data-a="home" data-k="0">Non, poids du corps</button></div>
@@ -529,7 +564,7 @@ function viewToday(){
    ${d.mode&&d.home!=null?`<button class="btn" style="margin-top:12px" data-a="start">Démarrer la séance</button>`:`<small class="sub" style="display:block;margin-top:10px">Réponds aux deux questions pour démarrer.</small>`}`;
  }
  return `
- <div class="hd1"><div><h1>Bonjour ${pname()} ☀️</h1><p class="sub">${dateStr}</p></div><div class="rt"><button class="wx" data-a="wx">${wxHTML()}</button><button class="chip" data-a="switch">👤 ${pname()} · changer</button></div></div>
+ <div class="hd1"><div><h1>Bonjour ${pname()} ☀️</h1><p class="sub">${dateStr}</p></div><div class="rt"><button class="wx" data-a="wx">${wxHTML()}</button>${bdChip()}<button class="chip" data-a="switch">👤 ${pname()} · changer</button></div></div>
  <div class="card"><div style="display:flex;justify-content:space-between"><b>Routine du matin</b><span style="color:var(--mute)">${n}/5</span></div><div class="bar"><i style="width:${n*20}%"></i></div>
   ${n===5?'<small style="color:var(--ok)">Routine complète. Bien joué.</small>':''}</div>
  <h2>1 · VFC</h2>
@@ -543,6 +578,9 @@ function viewToday(){
  <div class="card">${workoutRow}</div>
  <h2>4 · Douche froide</h2>
  <div class="card"><div class="item"><div class="ic">🧊</div><div class="tx"><b>Douche froide</b></div>${chk('shower',d.shower)}</div></div>
+ <h2>Facultatif · Méditation</h2>
+ <div class="card"><div class="item"><div class="ic">🪷</div><div class="tx"><b>Méditation · 5 min</b><small>Respiration lente, 5 s / 5 s</small></div>${chk('med',d.med)}</div>
+  <button class="btn ghost" style="margin-top:8px" data-a="medstart">${d.med?'Refaire une méditation':'Démarrer la méditation'}</button></div>
  <h2>5 · Petit-déjeuner</h2>
  <div class="card"><div class="item"><div class="ic">🍳</div><div class="tx"><b>Petit-déjeuner</b></div>${chk('breakfast',d.breakfast)}</div>
   <div class="subs"><button class="chip ${d.supps?'on':''}" data-a="tog" data-k="supps">Compléments</button><button class="chip ${d.protein?'on':''}" data-a="tog" data-k="protein">Protéines</button></div></div>
@@ -571,13 +609,13 @@ function viewStats(){
   // jours manqués d'affilée en partant d'hier (aujourd'hui compte s'il est fait)
   let miss=0;for(let i=flags.length-2;i>=0&&!flags[i];i--)miss++;
   if(flags[flags.length-1])miss=0;
-  return {name:s[0],flags,pct:Math.round(done/flags.length*100),miss};
+  return {name:s[0],opt:!!s[2],flags,pct:Math.round(done/flags.length*100),miss};
  });
  const lbl=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
- const alerts=rows.filter(r=>r.miss>=2||r.pct<60).sort((a,b)=>a.pct-b.pct);
+ const alerts=rows.filter(r=>!r.opt&&(r.miss>=2||r.pct<60)).sort((a,b)=>a.pct-b.pct);
  const yd=new Date();yd.setDate(yd.getDate()-1);const yy=S.days[dkey(yd)];
  const yWarn=yy&&doneCount(yy)>0&&!yy.saved;
- const EM=['❤️','💧','🏋️','🧊','🍳','💊','🥤'];
+ const EM=['❤️','💧','🏋️','🧊','🍳','💊','🥤','🪷'];
  const jr=[];
  for(let i=0;i<14;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dkey(d),x=S.days[k];if(!x||!STEPS.some(st=>st[1](x)))continue;
   jr.push(`<div class="hist" data-a="dayedit" data-k="${k}" style="cursor:pointer"><div><b>${d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</b><br><span>${STEPS.map((st,j)=>st[1](x)?EM[j]:'<s style="opacity:.35">'+EM[j]+'</s>').join(' ')}</span></div><div style="text-align:right">${x.saved?'<span style="color:var(--ok)">✓ enregistrée</span>':'<span>non enregistrée</span>'}<br><span>${doneCount(x)}/5 ›</span></div></div>`)}
@@ -595,13 +633,15 @@ function viewStats(){
  <h2>Journal</h2><div class="card">${journal}</div><small class="sub" style="display:block;margin:-2px 4px 0">Touche un jour pour le corriger ou le supprimer.</small>
  <h2>VFC</h2><div class="card">${spark(hrv)}${hrv.length?`<small class="sub">Dernière valeur : ${hrv[hrv.length-1]} ms · moyenne ${Math.round(hrv.reduce((a,b)=>a+b,0)/hrv.length)} ms</small>`:''}</div>
  <h2>Dernières séances</h2><div class="card">${S.workouts.slice(0,10).map(w=>`<div class="hist"><div><b>${ICON[w.focus]} ${LABEL[w.focus]}</b><br><span>${new Date(w.date).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} · ${MODE[w.mode].l}</span></div><div>${avg(w.reps)} reps<br><span>en moyenne</span></div></div>`).join('')||'<small class="sub">Aucune séance pour le moment.</small>'}</div>
- <h2>Données</h2><button class="btn ghost" data-a="export">Copier mes données (sauvegarde)</button>
+ <h2>Données</h2><button class="btn ghost" style="margin-bottom:8px" data-a="bdopen">🎂 Mes anniversaires${bdList().length?' ('+bdList().length+')':''}</button>
+ <button class="btn ghost" style="margin-bottom:8px" data-a="syncopen">${S.sync?'🔄 Synchronisation active'+(S.sync.err?' · ⚠️':(S.sync.at?' · '+new Date(S.sync.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'')):'☁️ Synchroniser mes appareils'}</button>
+ <button class="btn ghost" data-a="export">Copier mes données (sauvegarde)</button>
  <button class="btn ghost" style="margin-top:8px" data-a="wipe">Effacer toutes mes données</button>`;
 }
 
 function viewProgram(){
- return `<h1>Programme</h1><p class="sub">Cycle : pompes → abdos → jambes. Chaque jour : 10 exercices de 10 à 14 reps, de la mobilité entre chacun, et 1 min de gainage.</p>
- <div class="card"><b>Comment tu progresses</b><p class="sub" style="margin:6px 0 0">Départ à 12 reps. À la maison, on alterne une séance avec poids et une au poids du corps. Si tu atteins l'objectif d'un exercice, il monte d'une rep à la séance suivante. À 14 reps, tu passes à la variante plus dure et tu repars à 10. Vise 1 à 2 reps de marge avant l'échec sur la dernière série.</p></div>
+ return `<h1>Programme</h1><p class="sub">Cycle : pompes → abdos → jambes. Chaque jour : 10 exercices 12 reps, de la mobilité entre chacun, 1 min de gainage puis 1 min de dos rond debout.</p>
+ <div class="card"><b>Comment tu progresses</b><p class="sub" style="margin:6px 0 0">Départ à 12 reps. À la maison, on alterne une séance avec poids et une au poids du corps. Les séries restent à 12 reps, elles n'augmentent jamais toutes seules. Si tu fais 12 reps ou plus pendant 2 séances de suite sur un exercice, l'appli te propose une variante plus dure à la fin de la séance, et tu décides. Vise 1 à 2 reps de marge avant l'échec sur la dernière série.</p></div>
  ${FOCUS.map(f=>`<h2>${ICON[f]} ${LABEL[f]}</h2><div class="card">${S.progress[f].map((p,i)=>{const e=EX[f][i];return `<div class="hist" data-a="slotv" data-f="${f}" data-i="${i}"><div><b>${i+1}. ${e[p.v].n}</b><br><span>${p.v?'Variante dure':'Dur : '+e[1].n}${HOME[f][i]?' · 💪 '+HOME[f][i].n:''}</span></div><div>${p.r} reps</div></div>`}).join('')}<small class="sub" style="display:block;margin-top:8px">Touche un exercice pour passer de la variante de base à la variante dure.</small></div>`).join('')}
  <h2>Les principes</h2>
  <div class="card"><ul style="margin:0;padding-left:18px;color:var(--mute);font-size:14px;line-height:1.6">
@@ -613,7 +653,8 @@ function viewProgram(){
  <h2>Sur quoi c'est basé</h2>
  <div class="card"><p class="sub" style="margin:0 0 8px">Les choix s'appuient sur des mesures d'activation musculaire (EMG). Ces études comparent l'activation, pas directement la prise de muscle, donc elles guident le choix sans le garantir. La progression par variantes plus dures et par reps reste le moteur.</p>
   <ul style="margin:0;padding-left:18px;color:var(--mute);font-size:14px;line-height:1.6">
-   <li>Abdos : <a href="https://www.acefitness.org/getfit/studies/BestWorstAbExercises.pdf">étude ACE</a> (bicycle en tête), <a href="https://pubmed.ncbi.nlm.nih.gov/16494072/">analyse EMG d'exercices d'abdos</a> (reverse crunch parmi les plus actifs).</li>
+   <li>Abdos (dos et course) : <a href="https://pubmed.ncbi.nlm.nih.gov/15480148/">stabilisation lombaire</a> (planche latérale, bird dog, curl-up), et un <a href="https://pubmed.ncbi.nlm.nih.gov/20436242/">rollout</a> très actif pour les abdos avec peu d'activité des lombaires. Pour la course, la force améliore l'économie de course, mais l'effet propre des exercices de tronc sur les <a href="https://link.springer.com/article/10.1007/s40279-024-01993-7">blessures</a> n'est pas démontré.</li>
+   <li>Ischios et adducteurs : une <a href="https://pubmed.ncbi.nlm.nih.gov/31680644/">méta-analyse</a> montre que les programmes de renforcement (dont le Nordic curl) réduisent environ de moitié les blessures aux ischios chez des sportifs, surtout en football. Le <a href="https://pubmed.ncbi.nlm.nih.gov/34631242/">Copenhagen</a> augmente la force des adducteurs ; son effet sur les blessures reste à confirmer. Si tu as mal, vois un kiné avant d'augmenter.</li>
    <li>Pompes : <a href="https://pubmed.ncbi.nlm.nih.gov/26488636/">comparaison de variantes de pompes</a>. Résultats mitigés selon la position des mains, la plus étroite sollicite plus les triceps.</li>
    <li>Jambes et fessiers : <a href="https://pubmed.ncbi.nlm.nih.gov/32132843/">revue systématique</a>, les montées sur chaise sont parmi les plus actives.</li>
    <li>Lombaires : <a href="https://www.health.harvard.edu/pain/three-moves-for-better-spine-health">curl-up, planche latérale et bird dog</a>. Les preuves cliniques restent limitées.</li>
@@ -628,19 +669,21 @@ function render(){
 /* ---------- Séance guidée ---------- */
 let sess=null,T=null,AC=null,WL=null;
 function beep(f=880,dur=.15){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+dur)}catch(e){}}
-function buildSteps(f,mode,home){
+function buildSteps(f,mode,home,atHome){
  const st=[];
  for(let i=0;i<10;i++){
-  const ex=exFor(f,i,home);
-  st.push({k:'reps',slot:i,cat:`Exercice ${i+1}/10${ex.home?' · 💪':''}`,n:ex.n,c:ex.c,anim:ex.k,target:ex.target,home:ex.home});
-  if(i<9){const m=MOB[mode][i];st.push({k:'timed',cat:MODE[mode].l,n:m.n,c:m.c,anim:m.k,d:MOB_D})}
+  const ex=exFor(f,i,home,atHome);
+  if(ex.dur)st.push({k:'timed',slot:i,exo:true,cat:`Exercice ${i+1}/10 · ${ex.dur} s`,n:ex.n,c:ex.c,anim:ex.k,d:ex.dur});
+  else st.push({k:'reps',slot:i,cat:`Exercice ${i+1}/10${ex.home?' · 💪':''}`,n:ex.n,c:ex.c,anim:ex.k,target:ex.target,home:ex.home});
+  if(i<9){const m=MOB[mode][i];st.push({k:'timed',cat:MODE[mode].l,n:m.n,c:m.c,anim:m.k,d:MOB_D,mid:true})}
  }
  st.push({k:'timed',cat:'Gainage final',n:'Planche',c:'Avant-bras au sol, corps aligné, fessiers serrés, respire. Appuie sur Démarrer quand tu es en position : 1 minute.',anim:'plank',d:60});
+ st.push({k:'timed',cat:'Après le gainage',n:'Dos rond, toucher les pieds',c:'Debout, jambes presque tendues, dos arrondi, descends les mains vers les pieds et respire, sans forcer. Appuie sur Démarrer quand tu es en position : 1 minute.',anim:'fold',d:60});
  return st;
 }
 function startSession(){
  const f=plannedFocus(),mode=day().mode,home=isLoad(day(),f);
- sess={focus:f,mode,home,steps:buildSteps(f,mode,home),i:0,reps:[],paused:false};
+ sess={focus:f,mode,home,steps:buildSteps(f,mode,home,!!day().home),i:0,reps:[],paused:false};
  beep(1,.01);
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>WL=l).catch(()=>{})}catch(e){}
  $('#sess').classList.add('on');enterStep();
@@ -649,13 +692,14 @@ function enterStep(){
  clearInterval(T);
  if(sess.i>=sess.steps.length)return finish();
  const s=sess.steps[sess.i];
- if(s.k==='timed'){sess.remain=s.d;sess.paused=false;sess.started=false}
+ if(s.k==='timed'){sess.remain=s.d;sess.paused=false;sess.started=false;sess.midDone=false}
  else sess.cur=sess.reps[s.slot]!=null?sess.reps[s.slot]:s.target;
  draw();
 }
 function tick(){
  if(sess.paused)return;
- const r=Math.max(0,Math.ceil((sess.endAt-Date.now())/1000));
+ const ms=sess.endAt-Date.now(),r=Math.max(0,Math.ceil(ms/1000)),st=sess.steps[sess.i];
+ if(st&&st.mid&&!sess.midDone&&ms<=st.d*500){sess.midDone=true;beep(1000,.3)}
  if(r!==sess.remain){sess.remain=r;upTimer();if(r>0&&r<=3)beep(660,.08)}
  if(r<=0){beep(880,.3);next()}
 }
@@ -688,30 +732,34 @@ function draw(){
 }
 function finish(){
  clearInterval(T);stopAnim();try{WL&&WL.release()}catch(e){}
- const f=sess.focus,reps=Array.from({length:10},(_,i)=>sess.reps[i]!=null?sess.reps[i]:sess.steps.find(s=>s.slot===i).target);
+ const f=sess.focus,reps=Array.from({length:10},(_,i)=>sess.reps[i]!=null?sess.reps[i]:((sess.steps.find(s=>s.slot===i)||{}).target!=null?sess.steps.find(s=>s.slot===i).target:null));
  sess.final=reps;
- $('#sess').innerHTML=`<div class="sb"><div class="cat">Séance terminée</div><h3>${ICON[f]} Bien joué</h3><p class="cue">${sess.home?'Avec poids':'Poids du corps'} · ${MODE[sess.mode].l} · gainage fait</p><div class="target">Moyenne <b>${avg(reps)}</b> reps</div><div class="chips" style="justify-content:center;max-width:360px">${reps.map(r=>`<span class="chip">${r}</span>`).join('')}</div></div>
+ $('#sess').innerHTML=`<div class="sb"><div class="cat">Séance terminée</div><h3>${ICON[f]} Bien joué</h3><p class="cue">${sess.home?'Avec poids':'Poids du corps'} · ${MODE[sess.mode].l} · gainage et dos rond faits</p><div class="target">Moyenne <b>${avg(reps)}</b> reps</div><div class="chips" style="justify-content:center;max-width:360px">${reps.map(r=>`<span class="chip">${r==null?'✓':r}</span>`).join('')}</div></div>
  <div class="sf" style="flex-direction:column"><button class="btn big" style="flex:none" data-a="savesess">Terminer la séance</button><button class="btn ghost" data-a="back2">← Modifier</button></div>`;
 }
 function saveSession(){
- const f=sess.focus,reps=sess.final;let up=0,lvl=0;
+ const f=sess.focus,reps=sess.final;
  const undo={progress:JSON.parse(JSON.stringify(S.progress[f])),last:S.last,cnt:(S.cnt&&S.cnt[f])||0};
+ const props=[];
  S.progress[f].forEach((p,i)=>{
+  if(reps[i]==null)return;
   const st=sess.steps.find(s=>s.slot===i);
   if(st&&st.home){
-   const h=p.h||(p.h={r:12,t:0});
-   if(reps[i]>=h.r){if(h.r<14){h.r++;up++}else if(!h.t&&!(HOME[f][i]&&HOME[f][i].t0)){h.t=1;h.r=10;lvl++}}
-  }else if(reps[i]>=p.r){
-   if(p.r<14){p.r++;up++}
-   else if(p.v<1){p.v=1;p.r=10;lvl++}
+   const h=p.h||(p.h={r:12,t:0});h.r=12;
+   h.s=reps[i]>=12?(h.s||0)+1:0;
+   if(h.s>=2&&!h.t&&!(HOME[f][i]&&HOME[f][i].t0))props.push({i,h:1,n:st.n});
+  }else{
+   p.r=12;p.s=reps[i]>=12?(p.s||0)+1:0;
+   if(p.s>=2&&!p.v&&EX[f][i][1].n!==EX[f][i][0].n)props.push({i,h:0,n:EX[f][i][1].n});
   }
  });
+ sess.props=props;
  const k=dkey();
- S.workouts.unshift({date:k,focus:f,mode:sess.mode,home:sess.home,reps});
+ S.workouts.unshift({id:k+'|'+f+'|'+Date.now(),date:k,focus:f,mode:sess.mode,home:sess.home,reps});S.pt=Date.now();
  day(k).workout={focus:f,mode:sess.mode,home:sess.home,reps,undo};
  S.last=FOCUS.indexOf(f);S.cnt[f]=(S.cnt[f]||0)+1;save();beep(988,.4);
- const msg=`${up} exercice${up>1?'s':''} montent d'une rep`+(lvl?`, ${lvl} passe${lvl>1?'nt':''} à la variante suivante`:'')+`. Les autres gardent leur objectif.`;
- $('#sess').innerHTML=`<div class="sb"><div class="cat">Séance validée ✓</div><h3>${ICON[f]} C'est noté</h3><div class="target">Moyenne <b>${avg(reps)}</b> reps</div><div class="msg">${msg}</div><p class="cue">Pense à enregistrer ta routine en bas de l'écran Aujourd'hui.</p></div><div class="sf"><button class="btn big" data-a="close">Retour</button></div>`;
+ const msg=props.length?'Tu as fait 12 reps ou plus, 2 séances de suite. Tu veux passer à une variante plus dure ?':'Tes séries restent à 12 reps. L\'appli te proposera une variante plus dure quand tu feras 12 reps ou plus pendant 2 séances de suite.';
+ $('#sess').innerHTML=`<div class="sb"><div class="cat">Séance validée ✓</div><h3>${ICON[f]} C'est noté</h3><div class="target">Moyenne <b>${avg(reps)}</b> reps</div><div class="msg">${msg}</div>${props.map((q,j)=>`<div class="card" style="text-align:left;margin:8px 0"><b>${q.n}</b><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" data-a="propy" data-j="${j}">Oui</button><button class="btn ghost" data-a="propn" data-j="${j}">Pas encore</button></div></div>`).join('')}<p class="cue">Pense à enregistrer ta routine en bas de l'écran Aujourd'hui.</p></div><div class="sf"><button class="btn big" data-a="close">Retour</button></div>`;
 }
 
 /* ---------- Météo (Open-Meteo, sans clé) ---------- */
@@ -774,17 +822,18 @@ function undoWorkout(k){
  const w=d.workout,i=S.workouts.findIndex(x=>x.date===k&&x.focus===w.focus);
  // on ne remet la progression d'avant que si c'est la dernière séance enregistrée
  if(w.undo&&i===0){S.progress[w.focus]=w.undo.progress;S.last=w.undo.last;S.cnt[w.focus]=w.undo.cnt}
- if(i>=0)S.workouts.splice(i,1);
+ if(i>=0){S.delW[S.workouts[i].id||(k+'|'+w.focus)]=Date.now();S.workouts.splice(i,1);S.pt=Date.now()}
  delete d.workout;
 }
-function resetDay(k){undoWorkout(k);delete S.days[k]}
+function resetDay(k){undoWorkout(k);S.del[k]=Date.now();delete S.days[k]}
 function doConfirm(){
  const d=document.querySelector('#cfd');if(!d)return;
  const act=d.dataset.do,k=d.dataset.k;closeCf();
  if(act==='undoW')undoWorkout(k);
  else if(act==='resetDay')resetDay(k);
  else if(act==='delDay'){resetDay(k);closeDay()}
- else if(act==='wipe'){const loc=S.loc,wx=S.wx;S=defaults();S.loc=loc;S.wx=wx;closeDay()}
+ else if(act==='wipe'){const keep={loc:S.loc,wx:S.wx,gh:S.gh,sync:S.sync,bd:S.bd},now=Date.now(),del=Object.assign({},S.del),delW=Object.assign({},S.delW);Object.keys(S.days).forEach(k=>del[k]=now);S.workouts.forEach(w=>delW[w.id||(w.date+'|'+w.focus)]=now);S=defaults();Object.assign(S,keep);S.del=del;S.delW=delW;S.pt=now;rebuildSnap();closeDay()}
+ else if(act==='syncDel'){syncDelete();return}
  save();render();
  if(act==='undoW'&&document.querySelector('#ded'))openDay(k);
 }
@@ -880,6 +929,182 @@ function ghAuto(){
  S.gh.tried=Date.now();save();ghRun(true);
 }
 
+/* ---------- Synchronisation entre appareils (chiffrée sur l'appareil) ---------- */
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>{let t='';u.forEach(c=>t+=String.fromCharCode(c));return btoa(t)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const hex=u=>[...u].map(b=>b.toString(16).padStart(2,'0')).join('');
+const cleanKey=t=>String(t||'').toUpperCase().replace(/[^A-Z2-7]/g,'');
+const fmtKey=k=>(k.match(/.{1,4}/g)||[]).join('-');
+function genKey(){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',r=crypto.getRandomValues(new Uint8Array(24));return [...r].map(x=>A[x%32]).join('')}
+let skc=null;
+async function syncKeys(key){
+ if(skc&&skc.key===key)return skc;
+ const id=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('id:'+key))));
+ const base=await crypto.subtle.importKey('raw',enc.encode(key),'PBKDF2',false,['deriveKey']);
+ const ck=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('morning-sync-v1'),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ return skc={key,id,ck};
+}
+async function sEnc(ck,obj){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},ck,enc.encode(JSON.stringify(obj))));return b64(iv)+'.'+b64(ct)}
+async function sDec(ck,blob){const p=blob.split('.'),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(p[0])},ck,unb64(p[1]));return JSON.parse(dec.decode(pt))}
+// ce qui est synchronisé : la routine, les séances et la progression. Pas la connexion Google, la ville ni la météo.
+const SYNC_FIELDS=['days','workouts','progress','last','cnt','del','delW','pt','bd'];
+const payload=()=>{const o={v:1};SYNC_FIELDS.forEach(f=>o[f]=S[f]);return JSON.parse(JSON.stringify(o))};
+function mergeData(L,R){
+ const del={},delW={};
+ [L.del,R.del].forEach(x=>{for(const k in (x||{}))del[k]=Math.max(del[k]||0,x[k])});
+ [L.delW,R.delW].forEach(x=>{for(const k in (x||{}))delW[k]=Math.max(delW[k]||0,x[k])});
+ const days={},ld=L.days||{},rd=R.days||{};
+ new Set(Object.keys(ld).concat(Object.keys(rd))).forEach(k=>{
+  const a=ld[k],b=rd[k];let w;
+  if(a&&b){const ma=a.m||0,mb=b.m||0;w=ma>mb?a:mb>ma?b:(JSON.stringify(a).length>=JSON.stringify(b).length?a:b)}else w=a||b;
+  if(w&&(del[k]||0)>(w.m||0))return;
+  days[k]=w;
+ });
+ const wk=new Map();
+ (L.workouts||[]).concat(R.workouts||[]).forEach(w=>{const id=w.id||(w.date+'|'+w.focus);if(!delW[id]&&!wk.has(id))wk.set(id,w)});
+ const workouts=[...wk.values()].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:((b.id||'')>(a.id||'')?1:-1));
+ const P=(L.pt||0)>=(R.pt||0)?L:R;
+ const bd=((L.bd&&L.bd.t)||0)>=((R.bd&&R.bd.t)||0)?L.bd:R.bd;
+ return {v:1,days,workouts,progress:P.progress,last:P.last,cnt:P.cnt,del,delW,pt:Math.max(L.pt||0,R.pt||0),bd};
+}
+let syncBusy=false,pushTimer=null;
+function schedulePush(){if(!S.sync)return;clearTimeout(pushTimer);pushTimer=setTimeout(()=>syncNow(),2500)}
+async function syncCall(path,body){
+ const r=await fetch(GH_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ return r;
+}
+async function syncNow(mode){
+ if(!S.sync||syncBusy)return;
+ if(!(window.crypto&&crypto.subtle)){S.sync.err='chiffrement indisponible sur cet appareil';return syncDone(false)}
+ syncBusy=true;let changed=false;
+ try{
+  const k=await syncKeys(S.sync.key);
+  let remote=null;
+  const g=await syncCall('/sync/get',{id:k.id});
+  if(g.status===200){const j=await g.json();try{remote=await sDec(k.ck,j.blob)}catch(e){throw new Error('clé incorrecte ou données illisibles')}}
+  else if(g.status===404){if(mode==='join')throw new Error('aucune donnée pour cette clé : vérifie-la')}
+  else if(g.status===500)throw new Error('le relais n\'a pas de stockage (liaison KV manquante)');
+  else if(g.status===403)throw new Error('ouvre l\'appli depuis son adresse GitHub');
+  else throw new Error('erreur '+g.status);
+  const before=JSON.stringify(payload());
+  if(remote){applyMerged(mergeData(payload(),remote));rebuildSnap()}
+  changed=JSON.stringify(payload())!==before;
+  const p=await syncCall('/sync/put',{id:k.id,blob:await sEnc(k.ck,payload())});
+  if(!p.ok)throw new Error('envoi refusé ('+p.status+')');
+  if(S.sync){S.sync.at=Date.now();S.sync.err=null}
+ }catch(e){
+  if(S.sync){S.sync.err=(e&&e.message&&e.message.indexOf('Failed')<0)?e.message:'pas de connexion';
+   if(mode==='join')S.sync.fatal=true}
+ }
+ syncBusy=false;persist();syncDone(changed);
+}
+function applyMerged(m){S.days=m.days;S.workouts=m.workouts;S.progress=m.progress;S.last=m.last;S.cnt=m.cnt;S.del=m.del;S.delW=m.delW;S.pt=m.pt;if(m.bd)S.bd=m.bd}
+function syncDone(changed){
+ const a=document.activeElement,typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA');
+ if(S.sync&&S.sync.fatal){const e=S.sync.err;S.sync=null;persist();render();if(document.querySelector('#syd'))openSync(e);return}
+ if(changed&&PID&&!sess&&!typing){render();bdayGate()}
+ else if(PID&&!sess&&tab==='stats'&&!typing)render();
+ const m=document.querySelector('#symsg');
+ if(m&&S.sync)m.textContent=S.sync.err?'⚠️ '+S.sync.err:'✓ Synchronisé'+(changed?' : données des autres appareils récupérées.':'.');
+}
+function syncStart(){if(S.sync)syncNow()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PID&&S.sync&&Date.now()-(S.sync.at||0)>60000)syncNow()});
+function closeSync(){const d=document.querySelector('#syd');if(d)d.remove()}
+function keyBox(){return `<div class="card" style="margin:10px 0 0"><code style="font-size:15px;word-break:break-all;display:block;margin-bottom:8px">${fmtKey(S.sync.key)}</code><button class="chip" data-a="synccopy">Copier la clé</button></div>`}
+function openSync(msg,showKey){
+ closeSync();
+ const on=!!S.sync;
+ document.body.insertAdjacentHTML('beforeend',`<div class="dlg fx" id="syd"><div style="text-align:left"><b style="font-size:18px">☁️ Synchronisation</b>
+ ${on?`<p class="sub" style="margin:6px 0 10px">Profil <b>${pname()}</b> : ${S.sync.err?'⚠️ '+S.sync.err:(S.sync.at?'✓ synchronisé à '+new Date(S.sync.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'en attente…')}</p>
+  <button class="btn" data-a="syncnow">Synchroniser maintenant</button>
+  <button class="btn ghost" style="margin-top:8px" data-a="synckey">Afficher ma clé</button>
+  <div id="synckeybox">${showKey?keyBox():''}</div>`
+ :`<p class="sub" style="margin:6px 0 10px">Retrouve ton profil <b>${pname()}</b> sur tous tes appareils. Les données sont chiffrées sur ton appareil avant l'envoi : personne d'autre ne peut les lire.</p>
+  <button class="btn" data-a="syncnew">Premier appareil : créer ma clé</button>
+  <b style="display:block;margin:14px 0 6px">J'ai déjà une clé</b>
+  <input type="text" id="synccode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocorrect="off" spellcheck="false">
+  <button class="btn ghost" style="margin-top:8px" data-a="syncjoin">Utiliser cette clé</button>`}
+ <p class="sub" id="symsg" style="margin:10px 0 0">${msg||''}</p>
+ <div class="chips" style="margin-top:10px">${on?'<button class="chip" data-a="syncoff">Désactiver ici</button><button class="chip" data-a="syncdel">Supprimer du cloud</button>':''}<button class="chip" data-a="syncclose">Fermer</button></div></div></div>`);
+}
+async function syncDelete(){
+ try{if(S.sync){const k=await syncKeys(S.sync.key);await syncCall('/sync/del',{id:k.id})}}catch(e){}
+ S.sync=null;persist();closeSync();render();
+}
+
+/* ---------- Méditation facultative : 5 minutes, respiration 5 s / 5 s ---------- */
+const MED_D=300;let med=null,MT=null;
+const medFmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function medEl(){let e=document.querySelector('#med');if(!e){e=document.createElement('div');e.id='med';document.body.appendChild(e)}return e}
+function medRender(){
+ medEl().innerHTML=`<div class="cat">Méditation</div><div class="breath" id="mb"></div><div id="mp" style="font-size:24px;font-weight:600">Inspire</div><div style="font-size:44px;font-weight:700;font-variant-numeric:tabular-nums" id="mt">${medFmt(med.remain)}</div>
+ <div class="row"><button class="btn ghost" data-a="medpause">Pause</button><button class="btn ghost" data-a="medstop">Arrêter</button></div>
+ <small class="sub">Assis, dos droit. Inspire 5 secondes, expire 5 secondes, par le nez.</small>`;
+}
+function medStart(){
+ clearInterval(MT);
+ med={remain:MED_D,endAt:Date.now()+MED_D*1000,paused:false,left:0,ph:0};
+ beep(440,.5);
+ try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>WL=l).catch(()=>{})}catch(e){}
+ medEl().classList.add('on');medRender();MT=setInterval(medTick,250);
+}
+function medTick(){
+ if(!med||med.paused)return;
+ const ms=med.endAt-Date.now();
+ if(ms<=0)return medDone();
+ const r=Math.ceil(ms/1000);
+ if(r!==med.remain){med.remain=r;const t=document.querySelector('#mt');if(t)t.textContent=medFmt(r)}
+ const ph=Math.floor((MED_D*1000-ms)/5000)%2;
+ if(ph!==med.ph){med.ph=ph;const p=document.querySelector('#mp');if(p)p.textContent=ph===0?'Inspire':'Expire'}
+}
+function medPause(){
+ if(!med)return;
+ const b=document.querySelector('#mb'),bt=document.querySelector('[data-a="medpause"]');
+ if(!med.paused){med.paused=true;med.left=med.endAt-Date.now();if(b)b.style.animationPlayState='paused';if(bt)bt.textContent='Reprendre'}
+ else{med.paused=false;med.endAt=Date.now()+med.left;if(b)b.style.animationPlayState='running';if(bt)bt.textContent='Pause'}
+}
+function medClose(){clearInterval(MT);med=null;try{WL&&WL.release()}catch(e){}const e=document.querySelector('#med');if(e){e.classList.remove('on');e.innerHTML=''}render()}
+function medDone(){
+ clearInterval(MT);try{WL&&WL.release()}catch(e){}
+ const d=day();d.med=true;save();
+ beep(528,.4);setTimeout(()=>beep(528,.4),700);setTimeout(()=>beep(528,.6),1400);
+ medEl().innerHTML=`<div style="font-size:64px">🪷</div><h1>Méditation terminée</h1><p class="sub">5 minutes, bien joué.</p><button class="btn big" style="max-width:380px" data-a="medok">OK</button>`;
+}
+
+/* ---------- Anniversaires : liste privée importée dans l'appli, jamais dans le code public ---------- */
+const bdList=()=>(S.bd&&S.bd.list)||[];
+function bdToday(){const n=new Date(),d=n.getDate(),m=n.getMonth()+1;return bdList().filter(x=>x.jour===d&&x.mois===m).map(x=>x.nom)}
+function bdChip(){const n=bdToday();return n.length?`<span class="chip bd">🎂 Anniv ${n.join(', ')}</span>`:''}
+function bdParse(t){
+ t=String(t||'').trim();if(!t)return null;
+ let arr=null;
+ try{const j=JSON.parse(t);if(Array.isArray(j))arr=j.map(x=>({nom:String(x.nom||'').trim(),jour:+x.jour,mois:+x.mois}))}catch(e){}
+ if(!arr){arr=[];t.split(/\r?\n/).forEach(l=>{const m=l.trim().match(/^(\d{1,2})[\/.\-](\d{1,2})\s+(.+)$/);if(m)arr.push({nom:m[3].trim(),jour:+m[1],mois:+m[2]})})}
+ arr=arr.filter(x=>x.nom&&x.jour>=1&&x.jour<=31&&x.mois>=1&&x.mois<=12);
+ return arr.length?arr:null;
+}
+function bdNext(n){const t=new Date();t.setHours(0,0,0,0);return bdList().map(x=>{let d=new Date(t.getFullYear(),x.mois-1,x.jour);if(d<t)d=new Date(t.getFullYear()+1,x.mois-1,x.jour);return {d,nom:x.nom}}).sort((a,b)=>a.d-b.d||a.nom.localeCompare(b.nom)).slice(0,n)}
+function closeBd(){const d=document.querySelector('#bdd');if(d)d.remove()}
+function openBd(msg){
+ closeBd();
+ const n=bdList().length;
+ document.body.insertAdjacentHTML('beforeend',`<div class="dlg fx" id="bdd"><div style="text-align:left"><b style="font-size:18px">🎂 Mes anniversaires</b>
+ <p class="sub" style="margin:6px 0 10px">${n?`${n} anniversaires enregistrés. Prochains : ${bdNext(4).map(x=>x.d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' '+x.nom).join(' · ')}.`:'Aucun anniversaire enregistré.'} La liste reste sur tes appareils et dans ta synchronisation chiffrée, jamais dans le code public.</p>
+ <textarea id="bdtxt" placeholder="Une ligne par personne, par exemple :&#10;07/03 Claire Lagrée&#10;19/06 Papa" autocapitalize="off" spellcheck="false" style="height:120px"></textarea>
+ <button class="btn" data-a="bdimport">Importer cette liste</button>
+ <p class="sub" id="bdmsg" style="margin:10px 0 0">${msg||''}</p>
+ <div class="chips" style="margin-top:10px">${n?'<button class="chip" data-a="bdclear">Vider la liste</button>':''}<button class="chip" data-a="bdclose">Fermer</button></div></div></div>`);
+}
+// les jours d'anniversaire : un écran avec « OK » avant l'accueil, une seule fois par jour
+function bdayGate(){
+ const n=bdToday();
+ if(!n.length||S.bdSeen===dkey()||document.querySelector('#bdg'))return;
+ const w=document.createElement('div');w.id='bdg';w.className='who';w.style.zIndex=40;
+ w.innerHTML=`<div style="font-size:64px">🎂</div><h1>Anniversaire${n.length>1?'s':''} aujourd'hui</h1>${n.map(x=>`<div class="pc" style="justify-content:center"><b>${x}</b></div>`).join('')}<button class="btn" style="max-width:380px;margin-top:6px" data-a="bdok">OK</button>`;
+ document.body.appendChild(w);
+}
+
 /* ---------- Événements ---------- */
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
@@ -894,6 +1119,24 @@ document.addEventListener('click',e=>{
  else if(a==='focus'){day().override=k;save();render()}
  else if(a==='mode'){day().mode=k;save();render()}
  else if(a==='rng'){rng=+k;render()}
+ else if(a==='medstart')medStart()
+ else if(a==='medpause')medPause()
+ else if(a==='medstop')medClose()
+ else if(a==='medok')medClose()
+ else if(a==='bdopen')openBd()
+ else if(a==='bdclose')closeBd()
+ else if(a==='bdok'){S.bdSeen=dkey();persist();const e=document.querySelector('#bdg');if(e)e.remove()}
+ else if(a==='bdimport'){const arr=bdParse((document.querySelector('#bdtxt')||{}).value);if(!arr){const m=document.querySelector('#bdmsg');if(m)m.textContent='Aucune ligne reconnue. Format attendu : JJ/MM Nom (une ligne par personne).'}else{S.bd={list:arr,t:Date.now()};save();render();openBd('✓ '+arr.length+' anniversaires importés.')}}
+ else if(a==='bdclear'){S.bd={list:[],t:Date.now()};save();render();openBd('Liste vidée.')}
+ else if(a==='syncopen')openSync()
+ else if(a==='syncclose')closeSync()
+ else if(a==='syncnew'){if(!(window.crypto&&crypto.subtle)){const m=document.querySelector('#symsg');if(m)m.textContent='Chiffrement indisponible : ouvre l\'appli depuis son adresse https.'}else{S.sync={key:genKey(),at:0};if(!S.pt)S.pt=Date.now();save();openSync('Garde cette clé : sans elle, impossible de relier un autre appareil, et je ne peux pas la retrouver.',true);syncNow('new')}}
+ else if(a==='syncjoin'){const key=cleanKey((document.querySelector('#synccode')||{}).value);const m=document.querySelector('#symsg');if(key.length!==24){if(m)m.textContent='La clé doit comporter 24 caractères (lettres et chiffres).'}else if(!(window.crypto&&crypto.subtle)){if(m)m.textContent='Chiffrement indisponible : ouvre l\'appli depuis son adresse https.'}else{S.sync={key,at:0};persist();if(m)m.textContent='Connexion…';syncNow('join').then(()=>{if(S.sync&&!S.sync.err)openSync('✓ Appareil relié. Tes données ont été récupérées.')})}}
+ else if(a==='syncnow'){const m=document.querySelector('#symsg');if(m)m.textContent='Synchronisation…';syncNow()}
+ else if(a==='synckey'){const bx=document.querySelector('#synckeybox');if(bx&&S.sync)bx.innerHTML=keyBox()}
+ else if(a==='synccopy'){navigator.clipboard&&S.sync&&navigator.clipboard.writeText(fmtKey(S.sync.key)).then(()=>{b.textContent='Copié ✓'})}
+ else if(a==='syncoff'){S.sync=null;persist();closeSync();render()}
+ else if(a==='syncdel')askConfirm('Supprimer du cloud ?','Les données chiffrées sont effacées du cloud. Les copies sur tes appareils restent. La synchronisation est désactivée ici.','syncDel')
  else if(a==='ghopen')openGh()
  else if(a==='ghclose')closeGh()
  else if(a==='ghsave'){const c=((document.querySelector('#ghcode')||{}).value||'').trim();if(c.length<20)ghMsg('Colle le code complet affiché par la page Google.');else{S.gh={rt:c,tried:0};save();ghMsg('Connexion enregistrée. Import en cours…');ghRun(false)}}
@@ -923,7 +1166,8 @@ document.addEventListener('click',e=>{
  else if(a==='saveday'){const d=day();d.saved={at:Date.now()};save();beep(988,.25);render()}
  else if(a==='back2'){sess.i=sess.steps.length-1;enterStep()}
  else if(a==='discard'){sess=null;$('#sess').classList.remove('on');$('#sess').innerHTML='';render()}
- else if(a==='slotv'){const p=S.progress[b.dataset.f][+b.dataset.i];p.v=p.v?0:1;p.r=p.v?10:12;save();render()}
+ else if(a==='propy'||a==='propn'){const q=sess.props[+b.dataset.j],p=S.progress[sess.focus][q.i],t=q.h?(p.h||(p.h={r:12,t:0})):p;t.s=0;if(a==='propy'){if(q.h)t.t=1;else p.v=1;t.r=12}S.pt=Date.now();save();b.closest('.card').innerHTML='<b>'+q.n+'</b><div class="sub">'+(a==='propy'?'Noté, c\'est la variante à ta prochaine séance.':'D\'accord, on garde.')+'</div>'}
+ else if(a==='slotv'){const p=S.progress[b.dataset.f][+b.dataset.i];p.v=p.v?0:1;p.r=12;S.pt=Date.now();save();render()}
  else if(a==='inc'){sess.cur=Math.min(40,sess.cur+1);$('#rv').textContent=sess.cur}
  else if(a==='dec'){sess.cur=Math.max(0,sess.cur-1);$('#rv').textContent=sess.cur}
  else if(a==='setdone'){sess.reps[sess.steps[sess.i].slot]=sess.cur;beep(740,.12);next()}
