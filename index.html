@@ -579,12 +579,15 @@ function viewToday(){
  <div class="card">${workoutRow}</div>
  <h2>4 · Douche froide</h2>
  <div class="card"><div class="item"><div class="ic">🧊</div><div class="tx"><b>Douche froide</b></div>${chk('shower',d.shower)}</div></div>
- <h2>Facultatif · Méditation</h2>
- <div class="card"><div class="item"><div class="ic">🪷</div><div class="tx"><b>Méditation · 5 min</b><small>Respiration lente, 5 s / 5 s</small></div>${chk('med',d.med)}</div>
-  <button class="btn ghost" style="margin-top:8px" data-a="medstart">${d.med?'Refaire une méditation':'Démarrer la méditation'}</button></div>
  <h2>5 · Petit-déjeuner</h2>
  <div class="card"><div class="item"><div class="ic">🍳</div><div class="tx"><b>Petit-déjeuner</b></div>${chk('breakfast',d.breakfast)}</div>
   <div class="subs"><button class="chip ${d.supps?'on':''}" data-a="tog" data-k="supps">Compléments</button><button class="chip ${d.protein?'on':''}" data-a="tog" data-k="protein">Protéines</button></div></div>
+ <h2>Facultatif · Méditation</h2>
+ <div class="card"><div class="item"><div class="ic">🪷</div><div class="tx"><b>Méditation · ${medMin()} min</b><small>Respiration lente, 5 s / 5 s</small></div>${chk('med',d.med)}</div>
+  <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin:10px 0 4px"><button class="chip" data-a="medmin" data-k="-1">−</button><b style="min-width:70px;text-align:center">${medMin()} min</b><button class="chip" data-a="medmin" data-k="1">+</button></div>
+  <small class="sub" style="display:block;margin:8px 0 4px">Bruit de fond dans tes écouteurs</small>
+  <div class="chips">${[['off','Aucun'],['white','Bruit blanc'],['brown','Bruit doux']].map(x=>`<button class="chip ${(S.medNoise||'off')===x[0]?'on':''}" data-a="mednoise" data-k="${x[0]}">${x[1]}</button>`).join('')}</div>
+  <button class="btn ghost" style="margin-top:8px" data-a="medstart">${d.med?'Refaire une méditation':'Démarrer la méditation'}</button></div>
  <h2>Enregistrer</h2>
  <div class="card"><b style="display:block;margin-bottom:8px">Ma morning routine du jour</b>
   <div class="chips" style="margin-bottom:12px">${STEPS.map(x=>`<span class="chip ${x[1](d)?'on':''}">${x[1](d)?'✓ ':''}${x[0]}</span>`).join('')}</div>
@@ -1034,8 +1037,22 @@ async function syncDelete(){
  S.sync=null;persist();closeSync();render();
 }
 
-/* ---------- Méditation facultative : 5 minutes, respiration 5 s / 5 s ---------- */
-const MED_D=300;let med=null,MT=null;
+/* ---------- Méditation facultative : durée réglable, respiration 5 s / 5 s ---------- */
+const medMin=()=>{const m=S.medMin;return m>=1&&m<=60?m:5};
+let med=null,MT=null,NZ=null;
+function noiseStop(){if(!NZ)return;const z=NZ;NZ=null;try{z.g.gain.setTargetAtTime(0,AC.currentTime,.2);if(z.sp)z.src.onaudioprocess=null;else z.src.stop(AC.currentTime+1);setTimeout(()=>{try{z.src.disconnect();z.g.disconnect()}catch(e){}},1500)}catch(e){}}
+function noiseStart(){noiseStop();const t=S.medNoise||'off';if(t==='off')return;
+ try{try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
+  AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+  if(AC.createScriptProcessor){
+   const sp=AC.createScriptProcessor(4096,0,2),g=AC.createGain(),L=[0,0];g.gain.value=0;
+   sp.onaudioprocess=e=>{for(let c=0;c<2;c++){const o=e.outputBuffer.getChannelData(c);let l=L[c];for(let i=0;i<o.length;i++){const w=Math.random()*2-1;if(t==='brown'){l=(l+.02*w)/1.02;o[i]=l*3.5}else o[i]=w}L[c]=l}};
+   g.gain.setTargetAtTime(t==='brown'?.5:.15,AC.currentTime,1);sp.connect(g);g.connect(AC.destination);NZ={src:sp,g,sp:1};return}
+  const n=AC.sampleRate*8,buf=AC.createBuffer(2,n,AC.sampleRate),fd=2000;
+  for(let c=0;c<2;c++){const d=buf.getChannelData(c);let l=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;if(t==='brown'){l=(l+.02*w)/1.02;d[i]=l*3.5}else d[i]=w}
+   for(let i=0;i<fd;i++){const a=i/fd;d[n-fd+i]=d[n-fd+i]*(1-a)+d[i]*a}}
+  const src=AC.createBufferSource(),g=AC.createGain();src.buffer=buf;src.loop=true;g.gain.value=0;
+  g.gain.setTargetAtTime(t==='brown'?.5:.15,AC.currentTime,1);src.connect(g);g.connect(AC.destination);src.start();NZ={src,g}}catch(e){}}
 const medFmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function medEl(){let e=document.querySelector('#med');if(!e){e=document.createElement('div');e.id='med';document.body.appendChild(e)}return e}
 function medRender(){
@@ -1045,8 +1062,8 @@ function medRender(){
 }
 function medStart(){
  clearInterval(MT);
- med={remain:MED_D,endAt:Date.now()+MED_D*1000,paused:false,left:0,ph:0};
- beep(440,.5);
+ med={total:medMin()*60,remain:medMin()*60,endAt:Date.now()+medMin()*60000,paused:false,left:0,ph:0};
+ beep(440,.5);noiseStart();
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>WL=l).catch(()=>{})}catch(e){}
  medEl().classList.add('on');medRender();MT=setInterval(medTick,250);
 }
@@ -1055,22 +1072,22 @@ function medTick(){
  const ms=med.endAt-Date.now();
  if(ms<=0)return medDone();
  const r=Math.ceil(ms/1000);
- if(r!==med.remain){med.remain=r;const t=document.querySelector('#mt');if(t)t.textContent=medFmt(r)}
- const ph=Math.floor((MED_D*1000-ms)/5000)%2;
+ if(r!==med.remain){med.remain=r;const t=document.querySelector('#mt');if(t)t.textContent=medFmt(r);if(r>0&&r<=3)beep(660,.08)}
+ const ph=Math.floor((med.total*1000-ms)/5000)%2;
  if(ph!==med.ph){med.ph=ph;const p=document.querySelector('#mp');if(p)p.textContent=ph===0?'Inspire':'Expire'}
 }
 function medPause(){
  if(!med)return;
  const b=document.querySelector('#mb'),bt=document.querySelector('[data-a="medpause"]');
- if(!med.paused){med.paused=true;med.left=med.endAt-Date.now();if(b)b.style.animationPlayState='paused';if(bt)bt.textContent='Reprendre'}
- else{med.paused=false;med.endAt=Date.now()+med.left;if(b)b.style.animationPlayState='running';if(bt)bt.textContent='Pause'}
+ if(!med.paused){med.paused=true;noiseStop();med.left=med.endAt-Date.now();if(b)b.style.animationPlayState='paused';if(bt)bt.textContent='Reprendre'}
+ else{med.paused=false;noiseStart();med.endAt=Date.now()+med.left;if(b)b.style.animationPlayState='running';if(bt)bt.textContent='Pause'}
 }
-function medClose(){clearInterval(MT);med=null;try{WL&&WL.release()}catch(e){}const e=document.querySelector('#med');if(e){e.classList.remove('on');e.innerHTML=''}render()}
+function medClose(){clearInterval(MT);noiseStop();med=null;try{WL&&WL.release()}catch(e){}const e=document.querySelector('#med');if(e){e.classList.remove('on');e.innerHTML=''}render()}
 function medDone(){
- clearInterval(MT);try{WL&&WL.release()}catch(e){}
- const d=day();d.med=true;save();
- beep(528,.4);setTimeout(()=>beep(528,.4),700);setTimeout(()=>beep(528,.6),1400);
- medEl().innerHTML=`<div style="font-size:64px">🪷</div><h1>Méditation terminée</h1><p class="sub">5 minutes, bien joué.</p><button class="btn big" style="max-width:380px" data-a="medok">OK</button>`;
+ clearInterval(MT);noiseStop();try{WL&&WL.release()}catch(e){}
+ const mm=med?med.total/60:medMin();const d=day();d.med=true;save();
+ beep(880,.4);
+ medEl().innerHTML=`<div style="font-size:64px">🪷</div><h1>Méditation terminée</h1><p class="sub">${mm} minute${mm>1?'s':''}, bien joué.</p><button class="btn big" style="max-width:380px" data-a="medok">OK</button>`;
 }
 
 /* ---------- Anniversaires : liste privée importée dans l'appli, jamais dans le code public ---------- */
@@ -1121,6 +1138,8 @@ document.addEventListener('click',e=>{
  else if(a==='mode'){day().mode=k;save();render()}
  else if(a==='rng'){rng=+k;render()}
  else if(a==='medstart')medStart()
+ else if(a==='medmin'){S.medMin=Math.min(60,Math.max(1,medMin()+(+k)));persist();render()}
+ else if(a==='mednoise'){S.medNoise=k;persist();render()}
  else if(a==='medpause')medPause()
  else if(a==='medstop')medClose()
  else if(a==='medok')medClose()
